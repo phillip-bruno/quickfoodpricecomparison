@@ -1,6 +1,5 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.screens
 
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -23,91 +22,61 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.HistorySection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.InputSection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.PricePerUnitDisplay
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.ResultsSection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel.MainViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The only composable that knows about MainViewModel: it collects the single UI state and hands
+ * plain values and callbacks to the stateless sections below.
+ */
 @Composable
 fun MainScreen(viewModel: MainViewModel) {
-    val showClear by viewModel.showClearButton.collectAsState()
-    var menuExpanded by remember { mutableStateOf(false) }
-    val context = LocalContext.current
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Clear only after the snackbar finishes: clearing first would change the key and cancel it.
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.onMessageShown()
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri != null) {
-            val bytes = viewModel.getHistoryBytes()
-            context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-        }
-    }
+    ) { uri -> uri?.let { viewModel.exportHistory(it.toString()) } }
 
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            if (bytes != null) viewModel.importHistory(bytes)
-        }
-    }
+    ) { uri -> uri?.let { viewModel.importHistory(it.toString()) } }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text("Food Price Comparison") },
-                actions = {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Menu")
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Clear Input") },
-                            onClick = {
-                                viewModel.resetInput()
-                                menuExpanded = false
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Clear History") },
-                            onClick = {
-                                viewModel.clearHistory()
-                                menuExpanded = false
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Export History") },
-                            onClick = {
-                                val epoch = System.currentTimeMillis() / 1000
-                                exportLauncher.launch("quick_food_price_comparison_$epoch.json")
-                                menuExpanded = false
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Import History") },
-                            onClick = {
-                                importLauncher.launch("*/*")
-                                menuExpanded = false
-                            }
-                        )
-                    }
-                }
+            MainTopBar(
+                onClearInput = viewModel::resetInput,
+                onClearHistory = viewModel::clearHistory,
+                onExportHistory = {
+                    val epoch = System.currentTimeMillis() / 1000
+                    exportLauncher.launch("quick_food_price_comparison_$epoch.json")
+                },
+                onImportHistory = { importLauncher.launch("*/*") }
             )
         }
     ) { padding ->
@@ -119,7 +88,15 @@ fun MainScreen(viewModel: MainViewModel) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            InputSection(viewModel)
+            InputSection(
+                state = state,
+                onCurrencyChanged = viewModel::onCurrencyChanged,
+                onPriceChanged = viewModel::onPriceChanged,
+                onUnitSelected = viewModel::onUnitSelected,
+                onFoodSearchQueryChanged = viewModel::onFoodSearchQueryChanged,
+                onFoodSelected = viewModel::onFoodItemDirectlySelected,
+                onCommentChanged = viewModel::onCommentChanged
+            )
             HorizontalDivider()
 
             Row(
@@ -128,14 +105,14 @@ fun MainScreen(viewModel: MainViewModel) {
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Button(
-                    onClick = { viewModel.performConversion() },
+                    onClick = viewModel::performConversion,
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Convert")
                 }
-                if (showClear) {
+                if (state.showClearButton) {
                     OutlinedButton(
-                        onClick = { viewModel.resetInput() },
+                        onClick = viewModel::resetInput,
                         modifier = Modifier.padding(start = 8.dp)
                     ) {
                         Text("Clear")
@@ -144,11 +121,51 @@ fun MainScreen(viewModel: MainViewModel) {
             }
 
             HorizontalDivider()
-            PricePerUnitDisplay(viewModel)
-            HorizontalDivider()
-            ResultsSection(viewModel)
-            HorizontalDivider()
-            HistorySection(viewModel)
+            state.result?.let { result ->
+                PricePerUnitDisplay(currency = state.currency, pricePerGram = result.pricePerGram)
+                HorizontalDivider()
+                ResultsSection(currency = state.currency, prices = result.prices)
+                HorizontalDivider()
+            }
+            HistorySection(entries = state.history, onEntryClick = viewModel::onHistoryItemSelected)
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MainTopBar(
+    onClearInput: () -> Unit,
+    onClearHistory: () -> Unit,
+    onExportHistory: () -> Unit,
+    onImportHistory: () -> Unit
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    @Composable
+    fun MenuItem(label: String, onClick: () -> Unit) = DropdownMenuItem(
+        text = { Text(label) },
+        onClick = {
+            onClick()
+            menuExpanded = false
+        }
+    )
+
+    TopAppBar(
+        title = { Text("Food Price Comparison") },
+        actions = {
+            IconButton(onClick = { menuExpanded = true }) {
+                Icon(Icons.Default.MoreVert, contentDescription = "Menu")
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false }
+            ) {
+                MenuItem("Clear Input", onClearInput)
+                MenuItem("Clear History", onClearHistory)
+                MenuItem("Export History", onExportHistory)
+                MenuItem("Import History", onImportHistory)
+            }
+        }
+    )
 }
