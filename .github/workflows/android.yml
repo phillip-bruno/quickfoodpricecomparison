@@ -26,8 +26,26 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+      # Runs every JVM test (logic, Robolectric UI behavior tests and screenshot tests) and fails
+      # if any screenshot differs from its golden in app/src/test/screenshots.
+      - name: Run unit, UI and screenshot tests
+        run: ./gradlew verifyRoborazziDebug
+
+      - name: Upload screenshot diffs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-diffs
+          path: app/build/outputs/roborazzi/
+          if-no-files-found: ignore
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
 
   build:
     name: Build signed release APK & AAB

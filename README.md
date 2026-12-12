@@ -103,6 +103,35 @@ The built AAB is uploaded as a downloadable artifact on the workflow run.
 
 ## Running Tests
 
+All tests run on the JVM; no emulator or device is needed.
+
+- **Logic tests** (`app/src/test/.../conversion`, `model`, `persistence`, `viewmodel`): plain JUnit.
+- **Behavior UI tests** (`app/src/test/.../ui`): Robolectric + Compose UI Test drive the real
+  `MainScreen` and `MainViewModel` over in-memory fakes (`testutil/Fakes.kt`), including
+  Export/Import through a fake file picker. `MainActivitySmokeTest` runs the real app with
+  the bundled food data.
+- **Screenshot tests** (`app/src/test/.../ui/screenshots`): [Roborazzi](https://github.com/takahirom/roborazzi)
+  compares each screen and component, in light and dark theme, at large font scales, on a
+  narrow phone and in landscape, against the golden images in `app/src/test/screenshots/`.
+
+Run everything except the screenshot comparison:
+
 ```bash
-./gradlew test
+./gradlew testDebugUnitTest
 ```
+
+Run everything and fail on any screenshot change (what CI runs):
+
+```bash
+./gradlew verifyRoborazziDebug
+```
+
+After an intentional UI change, re-record the goldens and commit them with the change:
+
+```bash
+./gradlew recordRoborazziDebug
+```
+
+To see what changed without failing, run `./gradlew compareRoborazziDebug` and open the
+`*_compare.png` images in `app/build/outputs/roborazzi/`. When CI fails on a screenshot, the
+same images are attached to the run as the `screenshot-diffs` artifact.
