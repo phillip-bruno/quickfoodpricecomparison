@@ -1,12 +1,12 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel
 
 import android.app.Application
-import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.FoodDensitySource
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
-import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.DocumentAccess
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.HistoryCodec
-import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.HistoryStore
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeDocuments
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeFoodDensitySource
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeHistoryStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,42 +15,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.IOException
 
-private class FakeFoodDensitySource(private val items: List<FoodDensity>) : FoodDensitySource {
-    override suspend fun loadFoodDensities(): List<FoodDensity> = items
-}
-
-private class FakeHistoryStore(initial: List<HistoryEntry> = emptyList()) : HistoryStore {
-    var saved: List<HistoryEntry> = initial
-        private set
-    var cleared = false
-        private set
-
-    override suspend fun load(): List<HistoryEntry> = saved
-    override suspend fun save(entries: List<HistoryEntry>) {
-        saved = entries
-    }
-
-    override suspend fun clear() {
-        cleared = true
-        saved = emptyList()
-    }
-}
-
-private class FakeDocuments : DocumentAccess {
-    val files = mutableMapOf<String, ByteArray>()
-
-    override suspend fun read(uri: String): ByteArray = files[uri] ?: throw IOException("missing $uri")
-    override suspend fun write(uri: String, bytes: ByteArray) {
-        files[uri] = bytes
-    }
-}
-
-/**
- * These fakes are only possible because MainViewModel takes FoodDensitySource/HistoryStore as
- * constructor parameters instead of constructing the real, Context-backed classes itself.
- */
+/** The fakes (in testutil/Fakes.kt) are shared with the Robolectric UI tests. */
 @ExperimentalCoroutinesApi
 class MainViewModelTest {
 

@@ -1,9 +1,13 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -13,7 +17,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.conversion.formatPrice
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.CONVERSION_UNITS
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.ConversionUnit
@@ -25,6 +31,27 @@ private val TAB_CATEGORIES = listOf(
     "Metric Volume" to UnitCategory.METRIC_VOLUME,
     "American Volume" to UnitCategory.IMPERIAL_VOLUME,
 )
+
+/** "American Volume" -> "American\nVolume": the unit system over the quantity. */
+internal fun tabLabel(title: String): String = title.replace(' ', '\n')
+
+/**
+ * Two lines ("American" / "Volume"), shrinking the font only as far as needed to fit. A single
+ * clipped line used to cut every label down to an ambiguous "Metric" or "American", and at
+ * large font sizes even to "Metri" / "Ameri".
+ */
+@Composable
+private fun TabLabel(title: String) {
+    val style = LocalTextStyle.current
+    val color = LocalContentColor.current // Tab animates this between selected and unselected.
+    BasicText(
+        text = tabLabel(title),
+        style = style.copy(textAlign = TextAlign.Center),
+        color = { color },
+        maxLines = 2,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize)
+    )
+}
 
 @Composable
 fun ResultsSection(currency: String, prices: Map<ConversionUnit, Double>) {
@@ -42,7 +69,7 @@ fun ResultsSection(currency: String, prices: Map<ConversionUnit, Double>) {
                 Tab(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
-                    text = { Text(title, maxLines = 1) }
+                    text = { TabLabel(title) }
                 )
             }
         }

@@ -11,10 +11,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.TestTags
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.theme.LocalExtendedColors
 
 @Composable
@@ -36,7 +38,11 @@ fun HistorySection(entries: List<HistoryEntry>, onEntryClick: (HistoryEntry) -> 
         } else {
             Column(modifier = Modifier.padding(top = 4.dp)) {
                 entries.forEachIndexed { index, entry ->
-                    HistoryRow(entry = entry, onClick = { onEntryClick(entry) })
+                    HistoryRow(
+                        entry = entry,
+                        onClick = { onEntryClick(entry) },
+                        modifier = Modifier.testTag(TestTags.historyRow(index))
+                    )
                     if (index < entries.lastIndex) {
                         HorizontalDivider()
                     }
@@ -47,9 +53,9 @@ fun HistorySection(entries: List<HistoryEntry>, onEntryClick: (HistoryEntry) -> 
 }
 
 @Composable
-private fun HistoryRow(entry: HistoryEntry, onClick: () -> Unit) {
+private fun HistoryRow(entry: HistoryEntry, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 4.dp),

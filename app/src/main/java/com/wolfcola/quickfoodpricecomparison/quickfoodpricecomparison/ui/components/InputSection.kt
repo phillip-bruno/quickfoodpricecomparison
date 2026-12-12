@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.SELECTION_LIST
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.TestTags
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.theme.LocalExtendedColors
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel.MainUiState
 
@@ -72,13 +74,17 @@ fun InputSection(
             OutlinedTextField(
                 value = state.currency,
                 onValueChange = onCurrencyChanged,
-                modifier = Modifier.width(60.dp),
+                modifier = Modifier
+                    .width(60.dp)
+                    .testTag(TestTags.CURRENCY_FIELD),
                 singleLine = true
             )
             OutlinedTextField(
                 value = state.price,
                 onValueChange = onPriceChanged,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag(TestTags.PRICE_FIELD),
                 singleLine = true,
                 isError = state.priceError != null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -125,7 +131,9 @@ fun InputSection(
             value = state.comment,
             onValueChange = onCommentChanged,
             label = { Text("Comment") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(TestTags.COMMENT_FIELD),
             singleLine = true
         )
     }
@@ -172,7 +180,8 @@ fun FoodSearchField(
                     },
                     modifier = Modifier
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .testTag(TestTags.FOOD_SEARCH_FIELD),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
@@ -255,7 +264,8 @@ fun DropdownSelector(
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                 modifier = Modifier
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .testTag(TestTags.UNIT_SELECTOR),
                 singleLine = true
             )
             ExposedDropdownMenu(
