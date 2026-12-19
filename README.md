@@ -1,137 +1,244 @@
 # Quick Food Price Comparison
 
-An Android app that instantly compares food prices per unit across 40+ metric and imperial measurements, using real density data for 500+ food items.
+Quick Food Price Comparison is an Android app. It compares food prices per unit across more than 40 metric and imperial units. It uses density data for more than 500 food items to convert between mass and volume.
 
 ## Features
 
-- Convert between metric and imperial units for both mass and volume
-- Get price-per-volume estimates using density data for 500+ food items across 20 categories
-- Save a history of conversions for later reference
-- Export and import conversion history as JSON
-- Customizable currency symbol
-- Works completely offline
+- Convert prices between metric and imperial units of mass and volume.
+- Get a price-per-volume estimate from a price-per-mass value. The app uses density data for more than 500 food items in 20 categories.
+- Save a history of your conversions.
+- Export your history to a JSON file. Import it again later.
+- Set your own currency symbol.
+- Use the app with no internet connection.
 
-## Building
+## Contents
 
-### Prerequisites
+- [Set up your computer](#set-up-your-computer)
+- [Build the app](#build-the-app)
+- [Run the tests](#run-the-tests)
+- [Build with GitHub Actions (CI)](#build-with-github-actions-ci)
+- [Release a new version](#release-a-new-version)
 
-- JDK 21
-- Android SDK with compileSdk 37
+## Set up your computer
 
-### Debug Build
+You need:
+
+- **JDK 21.** Gradle uses the Java 21 toolchain to compile the app.
+- **Android SDK Platform 37.** The app compiles against SDK 37 (`compileSdk = 37`).
+- **An Android device or emulator with Android 13 (API 33) or later.** You need this only to install and run the app. The tests do not need a device.
+
+You do not need to install Gradle. The project includes the Gradle wrapper (`./gradlew`).
+
+Do these steps:
+
+1. Clone the repository:
+
+    ```bash
+    git clone https://github.com/phillip-bruno/quickfoodpricecomparison.git
+    ```
+
+2. Go to the project folder:
+
+    ```bash
+    cd quickfoodpricecomparison
+    ```
+
+3. Tell Gradle where your Android SDK is. Do one of these two steps:
+    - Set the `ANDROID_HOME` environment variable to your SDK folder.
+    - Make a `local.properties` file in the project root. Put this line in it: `sdk.dir=/path/to/Android/Sdk`
+
+> [!NOTE]
+> Android Studio makes `local.properties` for you when you open the project. Git ignores this file.
+
+## Build the app
+
+### Debug build
+
+1. Build the debug APK:
+
+    ```bash
+    ./gradlew assembleDebug
+    ```
+
+2. Find the APK at `app/build/outputs/apk/debug/app-debug.apk`.
+
+To build the app and install it on a connected device or emulator, use this command:
 
 ```bash
-./gradlew assembleDebug
+./gradlew installDebug
 ```
 
-The APK will be at `app/build/outputs/apk/debug/app-debug.apk`.
+### Release build on your computer
 
-### Release Build (Local)
+A release build must have a signature. You need the release keystore file (`.jks`) and its passwords.
 
-Set the signing environment variables and build:
+1. Set the signing environment variables:
 
-```bash
-export KEYSTORE_FILE="../keystore.jks"
-export KEYSTORE_PASSWORD="<your-keystore-password>"
-export KEY_ALIAS="quickfood-release"
-export KEY_PASSWORD="<your-key-password>"
+    ```bash
+    export KEYSTORE_FILE="../keystore.jks"
+    export KEYSTORE_PASSWORD="<your-keystore-password>"
+    export KEY_ALIAS="quickfood-release"
+    export KEY_PASSWORD="<your-key-password>"
+    ```
 
-./gradlew bundleRelease
-```
+2. Build the signed Android App Bundle (AAB):
 
-The signed AAB will be at `app/build/outputs/bundle/release/app-release.aab`.
+    ```bash
+    ./gradlew bundleRelease
+    ```
 
-### Release Build (CI/CD)
+3. Find the AAB at `app/build/outputs/bundle/release/app-release.aab`.
 
-The GitHub Actions workflow at `.github/workflows/android.yml` runs the unit tests and then builds a signed release APK and AAB automatically.
+To build a signed APK, use `./gradlew assembleRelease`. Find the APK at `app/build/outputs/apk/release/app-release.apk`.
 
-It triggers on:
-- Pushing to `main` or opening a pull request against `main`
-- Pushing a version tag (e.g. `v2.0.0`)
-- Manual dispatch from the Actions tab (runs the unit tests only)
+> [!NOTE]
+> The `KEYSTORE_FILE` path is relative to the `app/` folder. The value `../keystore.jks` points to `keystore.jks` in the project root. If you do not set `KEYSTORE_FILE`, Gradle uses this path. If you do not set `KEY_ALIAS`, Gradle uses `quickfood-release`.
 
-The workflow requires these repository secrets (Settings > Secrets and variables > Actions):
+> [!CAUTION]
+> Do not commit the keystore file. Git ignores all `*.jks` and `*.keystore` files.
+
+## Run the tests
+
+All tests run on the JVM. You do not need an emulator or a device.
+
+> [!NOTE]
+> Robolectric downloads Android SDK 36 files (about 220 MB) the first time that you run the tests. It keeps them in `~/.m2/repository/`. You need an internet connection for this first run.
+
+### Kinds of tests
+
+All test code is in `app/src/test/java/com/wolfcola/quickfoodpricecomparison/quickfoodpricecomparison/`.
+
+| Kind | Folder | What the tests do |
+|---|---|---|
+| Logic tests | `conversion/`, `data/`, `model/`, `persistence/`, `viewmodel/` | Plain JUnit tests of the app logic. |
+| Behavior UI tests | `ui/` | Robolectric and Compose UI Test operate the real `MainScreen` and `MainViewModel`. The tests use in-memory fakes from `testutil/Fakes.kt`. They also test Export and Import through a fake file picker. `MainActivitySmokeTest` runs the full app with the real food data. |
+| Screenshot tests | `ui/screenshots/` | [Roborazzi](https://github.com/takahirom/roborazzi) takes screenshots of each screen and component. It compares them with the golden images in `app/src/test/screenshots/`. |
+
+The screenshot tests cover:
+
+- Light theme and dark theme
+- Large font scales (150% and 200%)
+- A narrow phone (320 dp)
+- Landscape orientation
+
+### Test commands
+
+| To do this | Run this command |
+|---|---|
+| Run all tests. Do not compare screenshots. | `./gradlew testDebugUnitTest` |
+| Run all tests. Fail if a screenshot changes. CI runs this command. | `./gradlew verifyRoborazziDebug` |
+| Run one test class | `./gradlew testDebugUnitTest --tests "*.PriceConverterTest"` |
+| Record new golden screenshots | `./gradlew recordRoborazziDebug` |
+| Compare screenshots. Do not fail. | `./gradlew compareRoborazziDebug` |
+
+Run `./gradlew verifyRoborazziDebug` before you push. This is the same check that CI does.
+
+### See the test results
+
+- **Test report:** Open `app/build/reports/tests/testDebugUnitTest/index.html` in a browser.
+- **Screenshot differences:** Open the `*_compare.png` images in `app/build/outputs/roborazzi/`.
+
+### Update the golden screenshots
+
+Do these steps only after an intentional UI change:
+
+1. Record new golden screenshots:
+
+    ```bash
+    ./gradlew recordRoborazziDebug
+    ```
+
+2. Look at the changed images in `app/src/test/screenshots/`. Make sure that each change is correct.
+3. Commit the new images in the same commit as the UI change.
+
+## Build with GitHub Actions (CI)
+
+The workflow file is `.github/workflows/android.yml`. The workflow has two jobs.
+
+| Job | What it does | When it runs |
+|---|---|---|
+| **Run unit tests** | Runs `./gradlew verifyRoborazziDebug`. This command runs the logic, UI, and screenshot tests. | On a push to `main`, a pull request to `main`, a push of a version tag (for example, `v2.5.0`), and a manual run |
+| **Build signed release APK & AAB** | Builds the signed release APK and AAB. This job starts only after the tests pass. | On a push or a pull request. It does not run on a manual run. |
+
+To start a manual run, go to the **Actions** tab on GitHub. Select **Android CI**, then select **Run workflow**. A manual run does only the tests.
+
+### Workflow artifacts
+
+Each workflow run can attach these files. To get them, open the workflow run on GitHub and go to the **Artifacts** section.
+
+| Artifact | Contents | When CI attaches it |
+|---|---|---|
+| `release-aab` | The signed AAB | After a successful build |
+| `app-release` | The signed APK | After a successful build |
+| `screenshot-diffs` | The `*_compare.png` images | When the tests fail |
+| `test-reports` | The HTML test reports | When the tests fail |
+
+### Repository secrets
+
+The build job needs these repository secrets. To add them, go to **Settings > Secrets and variables > Actions** on GitHub.
 
 | Secret | Value |
 |---|---|
-| `KEYSTORE_BASE64` | Base64-encoded keystore file (see below) |
-| `KEYSTORE_PASSWORD` | Keystore password |
-| `KEY_ALIAS` | Signing key alias |
-| `KEY_PASSWORD` | Signing key password |
+| `KEYSTORE_BASE64` | The keystore file, encoded as Base64 |
+| `KEYSTORE_PASSWORD` | The keystore password |
+| `KEY_ALIAS` | The alias of the signing key |
+| `KEY_PASSWORD` | The password of the signing key |
 
-To generate the base64 keystore value:
+To get the Base64 value of the keystore, run this command:
 
 ```bash
 base64 -w 0 keystore.jks
 ```
 
-The built AAB is uploaded as a downloadable artifact on the workflow run.
+## Release a new version
 
-## Releasing a New Version
-
-1. Bump `versionCode` (integer, must increase every release) and `versionName` in `app/build.gradle`:
+1. Increase the version numbers in `app/build.gradle`:
+    - `versionCode` is an integer. It must increase for each release.
+    - `versionName` is the version that users see.
 
     ```gradle
     defaultConfig {
-        versionCode 12
-        versionName "2.1.0"
+        versionCode = 25
+        versionName = "2.6.0"
     }
     ```
 
-2. Commit the version bump:
+2. Write the release notes. Make a file named `metadata/en-US/changelogs/<versionCode>.txt`, for example `25.txt`. Start each line with `* `:
 
-    ```bash
-    git add app/build.gradle
-    git commit -m "Bump version to 2.1.0 (versionCode 12)"
+    ```text
+    * Adds a new unit
+    * Fixes a rounding error
     ```
 
-3. Tag the release and push:
+3. Run the tests:
 
     ```bash
-    git tag v2.1.0
+    ./gradlew verifyRoborazziDebug
+    ```
+
+4. Commit the changes:
+
+    ```bash
+    git add app/build.gradle metadata/en-US/changelogs/
+    git commit -m "Bump version to 2.6.0 (versionCode 25)"
+    ```
+
+5. Tag the release:
+
+    ```bash
+    git tag v2.6.0
+    ```
+
+6. Push the commit and the tag:
+
+    ```bash
     git push origin main --tags
     ```
 
-4. The GitHub Actions workflow will build the signed AAB. Download it from the workflow run's artifacts.
-
-5. Upload the AAB to [Google Play Console](https://play.google.com/console):
-    - Go to Release > Production (or Testing > Closed testing for staged rollout)
-    - Create new release
-    - Upload the AAB
-    - Add release notes
-    - Review and roll out
-
-## Running Tests
-
-All tests run on the JVM; no emulator or device is needed.
-
-- **Logic tests** (`app/src/test/.../conversion`, `model`, `persistence`, `viewmodel`): plain JUnit.
-- **Behavior UI tests** (`app/src/test/.../ui`): Robolectric + Compose UI Test drive the real
-  `MainScreen` and `MainViewModel` over in-memory fakes (`testutil/Fakes.kt`), including
-  Export/Import through a fake file picker. `MainActivitySmokeTest` runs the real app with
-  the bundled food data.
-- **Screenshot tests** (`app/src/test/.../ui/screenshots`): [Roborazzi](https://github.com/takahirom/roborazzi)
-  compares each screen and component, in light and dark theme, at large font scales, on a
-  narrow phone and in landscape, against the golden images in `app/src/test/screenshots/`.
-
-Run everything except the screenshot comparison:
-
-```bash
-./gradlew testDebugUnitTest
-```
-
-Run everything and fail on any screenshot change (what CI runs):
-
-```bash
-./gradlew verifyRoborazziDebug
-```
-
-After an intentional UI change, re-record the goldens and commit them with the change:
-
-```bash
-./gradlew recordRoborazziDebug
-```
-
-To see what changed without failing, run `./gradlew compareRoborazziDebug` and open the
-`*_compare.png` images in `app/build/outputs/roborazzi/`. When CI fails on a screenshot, the
-same images are attached to the run as the `screenshot-diffs` artifact.
+7. Wait for the GitHub Actions workflow to finish. Download the `release-aab` artifact from the workflow run.
+8. Upload the AAB to the [Google Play Console](https://play.google.com/console):
+    1. Go to **Release > Production**. For a staged rollout, go to **Testing > Closed testing**.
+    2. Select **Create new release**.
+    3. Upload the AAB.
+    4. Add the release notes.
+    5. Review the release and roll it out.
