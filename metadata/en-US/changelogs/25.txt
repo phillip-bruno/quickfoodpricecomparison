@@ -1,0 +1,3 @@
+* Replaces the food list with 167 common foods that have clear names
+* Finds foods by other names, for example "yoghurt" or "AP flour"
+* Keeps old history entries usable
