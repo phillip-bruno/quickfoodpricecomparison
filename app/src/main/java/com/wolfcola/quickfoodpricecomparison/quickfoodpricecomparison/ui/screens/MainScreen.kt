@@ -2,6 +2,7 @@ package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.screen
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -33,6 +34,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.HistorySection
@@ -49,6 +52,7 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel.
 fun MainScreen(viewModel: MainViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val focusManager = LocalFocusManager.current
 
     // Clear only after the snackbar finishes: clearing first would change the key and cancel it.
     LaunchedEffect(state.message) {
@@ -86,6 +90,8 @@ fun MainScreen(viewModel: MainViewModel) {
                 .consumeWindowInsets(padding)
                 .imePadding()
                 .fillMaxSize()
+                // A tap on an empty area closes the food groups and the keyboard.
+                .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
                 .verticalScroll(rememberScrollState())
         ) {
             InputSection(

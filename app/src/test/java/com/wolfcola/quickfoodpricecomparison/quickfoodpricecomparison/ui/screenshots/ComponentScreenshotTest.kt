@@ -1,13 +1,16 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.conversion.PriceConverter
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.CONVERSION_UNITS
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodGroup
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.MILK
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.TEST_FOODS
@@ -15,6 +18,7 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.c
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.captureComponentLightAndDark
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.captureScreen
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.setThemedComponent
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.TestTags
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.FoodSearchField
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.HistorySection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.InputSection
@@ -105,6 +109,28 @@ class ComponentScreenshotTest {
         composeRule.captureScreen("food_search_dropdown_light")
         setDark(true)
         composeRule.captureScreen("food_search_dropdown_dark")
+    }
+
+    @Test
+    fun foodSearch_browse() {
+        val setDark = composeRule.setThemedComponent {
+            FoodSearchField(
+                query = "",
+                results = emptyList(),
+                recentFoods = TEST_FOODS,
+                foodGroups = FoodGroup.from(TEST_FOODS),
+                hasSelection = false,
+                onQueryChanged = {},
+                onFoodSelected = {}
+            )
+        }
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performClick()
+        composeRule.captureScreen("food_browse_groups_light")
+        setDark(true)
+        composeRule.captureScreen("food_browse_groups_dark")
+        setDark(false)
+        composeRule.onNode(hasTextExactly("Beverages")).performClick()
+        composeRule.captureScreen("food_browse_open_group")
     }
 
     @Test

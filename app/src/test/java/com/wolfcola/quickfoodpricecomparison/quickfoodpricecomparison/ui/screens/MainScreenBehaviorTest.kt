@@ -1,8 +1,10 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -13,7 +15,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso.pressBack
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeHistoryStore
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.setMainScreen
@@ -85,6 +89,19 @@ class MainScreenBehaviorTest {
     }
 
     @Test
+    fun `a changed search scrolls the dropdown back to the best match`() {
+        val foods = (1..30).map { FoodDensity(foodName = "Bean $it", gMl = 1.0) }
+        composeRule.setMainScreen(testViewModel(foods = foods))
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performTextInput("bea")
+        composeRule.onNodeWithText("Bean 30").performScrollTo()
+        composeRule.onNodeWithText("Bean 1").assertIsNotDisplayed()
+
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performTextReplacement("bean")
+
+        composeRule.onNodeWithText("Bean 1").assertIsDisplayed()
+    }
+
+    @Test
     fun `selecting a food closes the dropdown and shows its info`() {
         composeRule.setMainScreen(testViewModel())
 
@@ -93,6 +110,84 @@ class MainScreenBehaviorTest {
         composeRule.onNodeWithText("Dairy").assertDoesNotExist()
         composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextContains("Milk")
         composeRule.onNodeWithText("Category: Dairy | Density: 1.03 g/ml | Source: USDA").assertIsDisplayed()
+    }
+
+    private fun openFoodField() = composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performClick()
+
+    @Test
+    fun `the empty food field shows groups, and a group shows its foods to select`() {
+        composeRule.setMainScreen(testViewModel())
+        composeRule.onNodeWithText("Food groups").assertDoesNotExist()
+
+        openFoodField()
+        composeRule.onNodeWithText("Food groups").assertIsDisplayed()
+        composeRule.onNodeWithText("Recent foods").assertDoesNotExist()
+        composeRule.onNodeWithText("Dairy").performClick()
+        composeRule.onNodeWithText("Beverages").assertDoesNotExist()
+        composeRule.onNodeWithText("Milk").performClick()
+
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextContains("Milk")
+        composeRule.onNodeWithText("Category: Dairy | Density: 1.03 g/ml | Source: USDA").assertIsDisplayed()
+        composeRule.onNodeWithText("Food groups").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the back item and the back button go from a group to the groups, then close them`() {
+        composeRule.setMainScreen(testViewModel())
+        openFoodField()
+
+        composeRule.onNodeWithText("Dairy").performClick()
+        composeRule.onNodeWithContentDescription("Back to food groups").performClick()
+        composeRule.onNodeWithText("Food groups").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Dairy").performClick()
+        pressBack()
+        composeRule.onNodeWithText("Food groups").assertIsDisplayed()
+        pressBack()
+        composeRule.onNodeWithText("Food groups").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a recent food can be selected again`() {
+        val history = FakeHistoryStore(initial = listOf(HistoryEntry("Price per kilogram", "2", "Water", "")))
+        composeRule.setMainScreen(testViewModel(history = history))
+
+        openFoodField()
+        composeRule.onNodeWithText("Recent foods").assertIsDisplayed()
+        // The history section below also shows "Water", so select the row in the dropdown.
+        composeRule.onNode(hasText("Water") and hasText("Beverages")).performClick()
+
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextContains("Water")
+    }
+
+    @Test
+    fun `text replaces the open group with search results`() {
+        composeRule.setMainScreen(testViewModel())
+        openFoodField()
+        composeRule.onNodeWithText("Dairy").performClick()
+
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performTextInput("wat")
+        composeRule.onNodeWithText("Water").assertIsDisplayed()
+        composeRule.onNodeWithText("Milk").assertDoesNotExist()
+
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performTextReplacement("")
+        composeRule.onNodeWithText("Food groups").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the close icon, a tap on an empty area and another field close the food groups`() {
+        composeRule.setMainScreen(testViewModel())
+        val closeActions = listOf<() -> Unit>(
+            { composeRule.onNodeWithContentDescription("Close").performClick() },
+            { composeRule.onNodeWithText("Input").performClick() },
+            { composeRule.onNodeWithTag(TestTags.PRICE_FIELD).performClick() }
+        )
+        for (close in closeActions) {
+            openFoodField()
+            composeRule.onNodeWithText("Food groups").assertIsDisplayed()
+            close()
+            composeRule.onNodeWithText("Food groups").assertDoesNotExist()
+        }
     }
 
     @Test

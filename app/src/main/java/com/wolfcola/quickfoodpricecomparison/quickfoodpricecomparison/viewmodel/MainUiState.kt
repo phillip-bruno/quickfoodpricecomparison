@@ -2,6 +2,7 @@ package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel
 
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.ConversionUnit
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodGroup
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
 
 /** Raw numeric output of a conversion. Formatting (currency, notation) happens at display time. */
@@ -10,6 +11,9 @@ data class ConversionResult(
     val prices: Map<ConversionUnit, Double>
 )
 
+/** With more than this, the recent foods push the food groups out of view. */
+private const val MAX_RECENT_FOODS = 3
+
 data class MainUiState(
     val currency: String = "$",
     val price: String = "1",
@@ -17,6 +21,7 @@ data class MainUiState(
     val selectedUnitIndex: Int = 0,
     val foodSearchQuery: String = "",
     val foodSearchResults: List<FoodDensity> = emptyList(),
+    val foodGroups: List<FoodGroup> = emptyList(),
     val selectedFood: FoodDensity? = null,
     val comment: String = "",
     val result: ConversionResult? = null,
@@ -25,6 +30,17 @@ data class MainUiState(
     val message: String? = null
 ) {
     val showClearButton: Boolean get() = result != null
+
+    /** The foods of the newest history entries, without repeats. Foods from the legacy list are left out. */
+    val recentFoods: List<FoodDensity>
+        get() {
+            val foodsByName = foodGroups.flatMap { it.foods }.associateBy { it.foodName }
+            return history.asReversed().asSequence()
+                .mapNotNull { foodsByName[it.densitySelection] }
+                .distinct()
+                .take(MAX_RECENT_FOODS)
+                .toList()
+        }
 
     val foodInfo: String
         get() = selectedFood?.let { food ->

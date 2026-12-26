@@ -2,6 +2,7 @@ package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel
 
 import android.app.Application
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodGroup
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.HistoryCodec
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeDocuments
@@ -198,6 +199,35 @@ class MainViewModelTest {
         assertEquals(legacy, state.selectedFood)
         assertNotNull(state.result)
         assertEquals(listOf(entry), state.history)
+    }
+
+    @Test
+    fun `food groups are in alphabetical order, keep the food order, and survive a reset`() {
+        val cream = FoodDensity(foodName = "Cream", gMl = 1.0, category = "Dairy")
+        val other = FoodDensity(foodName = "Other", gMl = 1.0)
+        val viewModel = newViewModel(items = listOf(milk, other, water, cream))
+        val expected = listOf(FoodGroup("Beverages", listOf(water)), FoodGroup("Dairy", listOf(milk, cream)))
+
+        assertEquals(expected, viewModel.uiState.value.foodGroups)
+        viewModel.resetInput()
+        assertEquals(expected, viewModel.uiState.value.foodGroups)
+    }
+
+    @Test
+    fun `recent foods are the newest history foods, without repeats, legacy foods or more than three`() {
+        val foods = (1..7).map { FoodDensity(foodName = "Food $it", gMl = 1.0, category = "Any") }
+        val names = listOf("Food 1", "Food 2", "Food 3", "Food 4", "Food 5", "Food 6", "old food", "Food 2", "Food 6")
+        val history = names.mapIndexed { i, name -> HistoryEntry("Price per kilogram", "$i", name, "") }
+        val viewModel = newViewModel(
+            items = foods,
+            history = FakeHistoryStore(initial = history),
+            legacyItems = listOf(FoodDensity(foodName = "old food", gMl = 1.0, category = "Any"))
+        )
+
+        assertEquals(
+            listOf("Food 6", "Food 2", "Food 5"),
+            viewModel.uiState.value.recentFoods.map { it.foodName }
+        )
     }
 
     @Test

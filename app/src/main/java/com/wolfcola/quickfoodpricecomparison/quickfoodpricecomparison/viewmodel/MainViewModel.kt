@@ -8,8 +8,10 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.conversion
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.CONVERSION_UNITS
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.FoodDensityRepository
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.FoodDensitySource
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.FoodSearch
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.SELECTION_LIST
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodGroup
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryRules
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.ContentResolverDocuments
@@ -67,7 +69,8 @@ class MainViewModel(
             _uiState.update {
                 it.copy(
                     history = history,
-                    foodSearchResults = if (it.selectedFood == null) searchFoods(it.foodSearchQuery) else emptyList()
+                    foodGroups = FoodGroup.from(allFoodItems),
+                    foodSearchResults = if (it.selectedFood == null) FoodSearch.search(allFoodItems, it.foodSearchQuery) else emptyList()
                 )
             }
         }
@@ -82,7 +85,7 @@ class MainViewModel(
     fun onCommentChanged(value: String) = _uiState.update { it.copy(comment = value) }
 
     fun onFoodSearchQueryChanged(query: String) = _uiState.update {
-        it.copy(foodSearchQuery = query, foodSearchResults = searchFoods(query), selectedFood = null)
+        it.copy(foodSearchQuery = query, foodSearchResults = FoodSearch.search(allFoodItems, query), selectedFood = null)
     }
 
     fun onFoodItemDirectlySelected(food: FoodDensity) = _uiState.update {
@@ -90,16 +93,6 @@ class MainViewModel(
     }
 
     fun onMessageShown() = _uiState.update { it.copy(message = null) }
-
-    private fun searchFoods(query: String): List<FoodDensity> {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) return emptyList()
-        return allFoodItems.filter { food ->
-            food.foodName.lowercase().contains(q) ||
-                food.category.lowercase().contains(q) ||
-                food.synonyms.any { it.lowercase().contains(q) }
-        }
-    }
 
     /**
      * Validates first and only records history once a conversion has actually succeeded, so
@@ -142,7 +135,9 @@ class MainViewModel(
     }
 
     /** Clears the inputs and results; the chosen currency and history are kept. */
-    fun resetInput() = _uiState.update { MainUiState(currency = it.currency, history = it.history) }
+    fun resetInput() = _uiState.update {
+        MainUiState(currency = it.currency, history = it.history, foodGroups = it.foodGroups)
+    }
 
     fun clearHistory() {
         _uiState.update { it.copy(history = emptyList()) }
