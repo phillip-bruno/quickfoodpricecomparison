@@ -55,7 +55,14 @@ private fun TabLabel(title: String) {
 
 @Composable
 fun ResultsSection(currency: String, prices: Map<ConversionUnit, Double>) {
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var savedTab by rememberSaveable { mutableIntStateOf(0) }
+
+    // A food with no density has no volume prices, so its volume tabs are not shown. The mass
+    // tabs come first in the same order, so the remainder keeps the unit system: "American
+    // Volume" becomes "American Mass". The saved tab comes back with the next food.
+    val tabs = TAB_CATEGORIES.filter { (_, category) -> prices.keys.any { it.category == category } }
+        .ifEmpty { TAB_CATEGORIES }
+    val selectedTab = savedTab % tabs.size
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -65,16 +72,16 @@ fun ResultsSection(currency: String, prices: Map<ConversionUnit, Double>) {
         )
 
         PrimaryTabRow(selectedTabIndex = selectedTab) {
-            TAB_CATEGORIES.forEachIndexed { index, (title, _) ->
+            tabs.forEachIndexed { index, (title, _) ->
                 Tab(
                     selected = selectedTab == index,
-                    onClick = { selectedTab = index },
+                    onClick = { savedTab = index },
                     text = { TabLabel(title) }
                 )
             }
         }
 
-        val category = TAB_CATEGORIES[selectedTab].second
+        val category = tabs[selectedTab].second
         Column(modifier = Modifier.padding(vertical = 4.dp)) {
             CONVERSION_UNITS.filter { it.category == category }.forEach { unit ->
                 prices[unit]?.let { value ->

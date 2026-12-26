@@ -106,7 +106,19 @@ class FoodSearchTest {
             "salt" to "Salt",
             "strawberry" to "Strawberries, whole",
             "peanut butter" to "Peanut butter, smooth",
-            "brown sugar" to "Brown sugar, packed"
+            "brown sugar" to "Brown sugar, packed",
+            "beef" to "Ground beef",
+            "beef mince" to "Ground beef",
+            "chicken" to "Chicken, whole",
+            "steak" to "Beef steak",
+            "prawn" to "Shrimp",
+            "bread" to "White bread",
+            "coffee" to "Coffee, ground",
+            "crisps" to "Potato chips",
+            "aubergine" to "Eggplant, cubed",
+            "scallion" to "Green onions, chopped",
+            "peach" to "Peaches, sliced",
+            "swiss cheese" to "Swiss cheese, shredded"
         )
         assertEquals(expected, expected.mapValues { (query, _) -> searchBundled(query).firstOrNull() })
     }

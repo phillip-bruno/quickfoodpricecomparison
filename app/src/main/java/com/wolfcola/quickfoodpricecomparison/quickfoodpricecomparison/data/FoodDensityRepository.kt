@@ -37,9 +37,11 @@ class FoodDensityRepository(private val context: Context) : FoodDensitySource {
                 while (line != null) {
                     try {
                         val fields = parseCsvLine(line)
-                        val gMl = fields[gMlIdx].toDoubleOrNull()
-                        // Non-positive densities would make every volume conversion invalid.
-                        if (gMl != null && gMl > 0) {
+                        val gMlRaw = fields[gMlIdx]
+                        val gMl = gMlRaw.toDoubleOrNull()
+                        // An empty density is correct: the food has only mass prices. Any other
+                        // density must be positive, or every volume conversion is invalid.
+                        if (gMlRaw.isEmpty() || (gMl != null && gMl > 0)) {
                             val sgRaw = sgIdx?.let { fields.getOrNull(it) } ?: ""
                             results.add(
                                 FoodDensity(

@@ -92,6 +92,13 @@ class PriceConverterTest {
     }
 
     @Test
+    fun `no density gives the same mass prices and no volume prices`() {
+        fun convert(density: Double?) = PriceConverter.convertAllPrices(10.0, 1000.0, density, CONVERSION_UNITS)
+
+        assertEquals(convert(0.789).filterKeys { it.isMass }, convert(null))
+    }
+
+    @Test
     fun `single mass unit conversion`() {
         val unit = ConversionUnit(UnitSymbol.OZ, 1.0)
         // price=10, source=1kg (1000g), target=1oz (28.3495g)

@@ -2,6 +2,7 @@ package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.screen
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
@@ -19,7 +20,9 @@ import androidx.test.espresso.Espresso.pressBack
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.BEEF
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeHistoryStore
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.TEST_FOODS
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.setMainScreen
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.testViewModel
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.waitForText
@@ -188,6 +191,30 @@ class MainScreenBehaviorTest {
             close()
             composeRule.onNodeWithText("Food groups").assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun `a food without a density shows only the mass tabs, and the volume tab comes back`() {
+        composeRule.setMainScreen(testViewModel(foods = TEST_FOODS + BEEF))
+        searchAndSelect("wat", "Water")
+        convert()
+        composeRule.onNodeWithText(tabLabel("American Volume")).performScrollTo().performClick()
+
+        composeRule.onNodeWithContentDescription("Clear").performScrollTo().performClick()
+        searchAndSelect("bee", "Ground beef")
+        composeRule.onNodeWithText("Category: Meat | Mass prices only").assertIsDisplayed()
+        convert()
+        composeRule.onNodeWithText(tabLabel("American Mass")).performScrollTo().assertIsSelected()
+        composeRule.onNodeWithText("Price per 1 pound:").assertExists()
+        composeRule.onNodeWithText(tabLabel("American Volume")).assertDoesNotExist()
+        composeRule.onNodeWithText(tabLabel("Metric Volume")).assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Clear").performScrollTo().performClick()
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performTextInput("wat")
+        // The history also shows "Water" now, so select the row in the dropdown.
+        composeRule.onNode(hasText("Water") and hasText("Beverages")).performClick()
+        convert()
+        composeRule.onNodeWithText(tabLabel("American Volume")).performScrollTo().assertIsSelected()
     }
 
     @Test

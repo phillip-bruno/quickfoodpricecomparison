@@ -30,9 +30,9 @@ class FoodDensityRepositoryTest {
         val items = FoodDensityRepository.parseCsv(stream)
         assertEquals(2, items.size)
         assertEquals("water", items[0].foodName)
-        assertEquals(1.0, items[0].gMl, 0.001)
+        assertEquals(1.0, items[0].gMl!!, 0.001)
         assertEquals("alcohol, ethyl", items[1].foodName)
-        assertEquals(0.789, items[1].gMl, 0.001)
+        assertEquals(0.789, items[1].gMl!!, 0.001)
         assertEquals("Beverages, alcoholic", items[1].category)
     }
 
@@ -59,6 +59,14 @@ class FoodDensityRepositoryTest {
         val stream = ByteArrayInputStream(csv.toByteArray(Charsets.UTF_8))
         val items = FoodDensityRepository.parseCsv(stream)
         assertEquals(2, items.size)
+    }
+
+    @Test
+    fun `parseCsv keeps a food with an empty density but skips zero and negative densities`() {
+        val csv = "food_name,g_ml,category\nGround beef,,Meat\nzero,0,Meat\nnegative,-1,Meat\n"
+        val items = FoodDensityRepository.parseCsv(ByteArrayInputStream(csv.toByteArray(Charsets.UTF_8)))
+        assertEquals(listOf("Ground beef"), items.map { it.foodName })
+        assertEquals(null, items[0].gMl)
     }
 
     @Test

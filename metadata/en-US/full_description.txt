@@ -3,6 +3,6 @@ Convert between prices per a unit of mass for metric and imperial systems.
 Features:
 <ul>
 	<li>Convert between metric units and American imperial units.</li>
-	<li>Get an estimate of price per volume for more than 160 common foods.</li>
+	<li>Get an estimate of price per volume for more than 200 common foods.</li>
 	<li>Save a history of your conversions for accessing later.</li>
 </ul>

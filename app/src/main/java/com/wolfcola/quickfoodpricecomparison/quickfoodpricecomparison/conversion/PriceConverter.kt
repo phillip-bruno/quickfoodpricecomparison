@@ -23,17 +23,19 @@ object PriceConverter {
         return round5(result)
     }
 
+    /** With no density, the result has only the mass units. */
     fun convertAllPrices(
         price: Double,
         sourceMassInGrams: Double,
-        densityGPerMl: Double,
+        densityGPerMl: Double?,
         units: List<ConversionUnit>
     ): Map<ConversionUnit, Double> {
         require(price >= 0) { "Price must be non-negative" }
-        require(densityGPerMl > 0) { "Density must be positive" }
+        require(densityGPerMl == null || densityGPerMl > 0) { "Density must be positive" }
 
-        return units.associateWith { unit ->
-            convertPriceForUnit(price, sourceMassInGrams, unit, densityGPerMl)
+        return units.filter { it.isMass || densityGPerMl != null }.associateWith { unit ->
+            // The filter leaves only mass units when there is no density, and they do not use it.
+            convertPriceForUnit(price, sourceMassInGrams, unit, densityGPerMl ?: 1.0)
         }
     }
 }

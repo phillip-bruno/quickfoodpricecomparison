@@ -18,8 +18,14 @@ class BundledFoodListsTest {
     fun `the food list loads every row and has unique names`() = runBlocking {
         val foods = repository.loadFoodDensities()
 
-        assertEquals(167, foods.size)
+        assertEquals(314, foods.size)
         assertEquals(foods.size, foods.distinctBy { it.foodName.lowercase() }.size)
+    }
+
+    @Test
+    fun `the expected number of foods have a density`() = runBlocking {
+        // An empty density is valid, so without this check a lost value causes no error.
+        assertEquals(217, repository.loadFoodDensities().count { it.gMl != null })
     }
 
     @Test

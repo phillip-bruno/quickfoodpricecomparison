@@ -116,36 +116,92 @@ Cottage cheese,0.951,USDA,Dairy and eggs,
 Ricotta cheese,1.040,USDA,Dairy and eggs,
 "Ice cream, vanilla",0.558,USDA,Dairy and eggs,
 "Eggs, without shell",1.027,USDA,Dairy and eggs,
+"Swiss cheese, shredded",0.456,USDA,Dairy and eggs,
+"Monterey Jack cheese, shredded",0.478,USDA,Dairy and eggs,
+"Provolone cheese, diced",0.558,USDA,Dairy and eggs,
+"Blue cheese, crumbled",0.571,USDA,Dairy and eggs,gorgonzola; stilton
+Goat cheese,,,Dairy and eggs,chevre
+American cheese slices,,,Dairy and eggs,processed cheese
 "Apples, sliced",0.465,USDA,Fruit,
-"Bananas, sliced",0.634,USDA,Fruit,
-Blueberries,0.626,USDA,Fruit,
-"Strawberries, whole",0.609,USDA,Fruit,
-Raspberries,0.520,USDA,Fruit,
-Grapes,0.638,USDA,Fruit,
-"Oranges, sections",0.761,USDA,Fruit,
-"Mango, pieces",0.697,USDA,Fruit,
-"Pineapple, chunks",0.697,USDA,Fruit,
-"Watermelon, diced",0.642,USDA,Fruit,
+"Apricots, sliced",0.697,USDA,Fruit,
 "Avocado, cubed",0.634,USDA,Fruit,
+"Bananas, sliced",0.634,USDA,Fruit,
+Blackberries,0.609,USDA,Fruit,
+Blueberries,0.626,USDA,Fruit,
+"Cantaloupe, cubed",0.676,USDA,Fruit,melon
+"Cherries, pitted",0.651,USDA,Fruit,
+Cranberries,0.423,USDA,Fruit,
+"Dates, chopped",0.621,USDA,Fruit,
+"Figs, fresh",,,Fruit,
+"Grapefruit, sections",0.972,USDA,Fruit,
+Grapes,0.638,USDA,Fruit,
+"Honeydew melon, diced",0.719,USDA,Fruit,
+"Kiwi, sliced",0.761,USDA,Fruit,kiwifruit
+Lemons,,,Fruit,
+Limes,,,Fruit,
+"Mango, pieces",0.697,USDA,Fruit,
+"Nectarines, sliced",0.604,USDA,Fruit,
+"Oranges, sections",0.761,USDA,Fruit,
+"Papaya, pieces",0.613,USDA,Fruit,pawpaw
+"Peaches, sliced",0.651,USDA,Fruit,
+"Pears, sliced",0.592,USDA,Fruit,
+"Pineapple, chunks",0.697,USDA,Fruit,
+"Plantains, sliced",0.626,USDA,Fruit,
+"Plums, sliced",0.697,USDA,Fruit,
+Pomegranate seeds,0.735,USDA,Fruit,arils
 Raisins,0.613,USDA,Fruit,sultanas; dried grapes
+Raspberries,0.520,USDA,Fruit,
+"Strawberries, whole",0.609,USDA,Fruit,
+"Tangerines, sections",0.824,USDA,Fruit,mandarins; clementines
+"Watermelon, diced",0.642,USDA,Fruit,
+Artichokes,,,Vegetables,
+Arugula,0.085,USDA,Vegetables,rocket
+Asparagus,0.566,USDA,Vegetables,
+Bean sprouts,0.440,USDA,Vegetables,mung bean sprouts
+Beets,0.575,USDA,Vegetables,beetroot
+"Bell pepper, chopped",0.630,USDA,Vegetables,sweet pepper; capsicum
+"Bok choy, shredded",0.296,USDA,Vegetables,pak choi
 "Broccoli, chopped",0.385,USDA,Vegetables,
+Brussels sprouts,0.372,USDA,Vegetables,
+"Butternut squash, cubed",0.592,USDA,Vegetables,
 "Cabbage, shredded",0.296,USDA,Vegetables,
 "Carrots, chopped",0.541,USDA,Vegetables,
 "Cauliflower, chopped",0.452,USDA,Vegetables,
 "Celery, chopped",0.427,USDA,Vegetables,
+Cherry tomatoes,0.630,USDA,Vegetables,grape tomatoes
+Cilantro,0.068,USDA,Vegetables,fresh coriander
+"Collard greens, chopped",0.152,USDA,Vegetables,
+Corn on the cob,,,Vegetables,sweetcorn
 "Corn, frozen",0.575,USDA,Vegetables,sweetcorn
 "Cucumber, sliced",0.503,USDA,Vegetables,
+"Eggplant, cubed",0.347,USDA,Vegetables,aubergine
+"Fennel, sliced",0.368,USDA,Vegetables,
 Garlic,0.575,USDA,Vegetables,
+"Ginger root, sliced",0.406,USDA,Vegetables,fresh ginger
 Green beans,0.423,USDA,Vegetables,string beans; French beans
+"Green onions, chopped",0.423,USDA,Vegetables,scallions; spring onions
+"Jalapeno peppers, sliced",0.380,USDA,Vegetables,chili peppers; chilli peppers
+Kale,0.089,USDA,Vegetables,
+Leeks,0.376,USDA,Vegetables,
+"Lettuce, iceberg, shredded",0.304,USDA,Vegetables,salad
 "Lettuce, romaine, shredded",0.199,USDA,Vegetables,cos lettuce; salad
 "Mushrooms, sliced",0.296,USDA,Vegetables,
+Okra,0.423,USDA,Vegetables,
 "Onions, chopped",0.676,USDA,Vegetables,
+"Parsley, chopped",0.254,USDA,Vegetables,
+"Parsnips, sliced",0.562,USDA,Vegetables,
 "Peas, frozen",0.566,USDA,Vegetables,green peas
-"Bell pepper, chopped",0.630,USDA,Vegetables,sweet pepper; capsicum
 "Potatoes, diced",0.634,USDA,Vegetables,
+"Pumpkin, cubed",0.490,USDA,Vegetables,
+"Radishes, sliced",0.490,USDA,Vegetables,
+"Rutabaga, cubed",0.592,USDA,Vegetables,swede
+"Shallots, chopped",0.676,USDA,Vegetables,
+Snow peas,0.266,USDA,Vegetables,sugar snap peas; mangetout
 "Spinach, fresh",0.127,USDA,Vegetables,baby spinach
 "Sweet potatoes, cubed",0.562,USDA,Vegetables,yams
+Swiss chard,0.152,USDA,Vegetables,silverbeet
 "Tomatoes, chopped",0.761,USDA,Vegetables,
+"Turnips, cubed",0.549,USDA,Vegetables,
 "Zucchini, chopped",0.524,USDA,Vegetables,courgette
 "Almonds, whole",0.604,USDA,Nuts and seeds,
 Cashews,0.579,USDA,Nuts and seeds,
@@ -166,3 +222,94 @@ Cola,1.038,USDA,Drinks,soda; soft drink; pop
 Beer,1.004,USDA,Drinks,lager
 Red wine,0.994,USDA,Drinks,
 White wine,0.994,USDA,Drinks,
+"Coffee, ground",,,Drinks,
+Coffee beans,,,Drinks,whole bean coffee
+"Coffee, instant",0.203,USDA,Drinks,
+Tea leaves,,,Drinks,loose tea; black tea; green tea
+Tea bags,,,Drinks,black tea; green tea
+Hot chocolate mix,,,Drinks,cocoa mix
+Ground beef,,,Meat and poultry,minced beef; beef mince; hamburger meat
+Beef steak,,,Meat and poultry,sirloin; ribeye; T-bone; strip steak
+Beef roast,,,Meat and poultry,chuck roast; pot roast; roasting joint
+Beef brisket,,,Meat and poultry,
+Beef ribs,,,Meat and poultry,short ribs
+Stewing beef,,,Meat and poultry,stew meat; diced beef; braising steak
+Veal,,,Meat and poultry,
+Ground pork,,,Meat and poultry,minced pork; pork mince
+Pork chops,,,Meat and poultry,
+Pork loin,,,Meat and poultry,pork tenderloin
+Pork shoulder,,,Meat and poultry,pork butt; pulled pork
+Pork ribs,,,Meat and poultry,spare ribs; baby back ribs
+Bacon,,,Meat and poultry,streaky bacon; back bacon
+Ham,,,Meat and poultry,gammon
+Sausages,,,Meat and poultry,bratwurst; Italian sausage; bangers
+Hot dogs,,,Meat and poultry,frankfurters; wieners
+Ground lamb,,,Meat and poultry,minced lamb; lamb mince
+Lamb chops,,,Meat and poultry,
+Leg of lamb,,,Meat and poultry,lamb roast
+"Chicken, whole",,,Meat and poultry,roasting chicken
+Chicken breast,,,Meat and poultry,
+Chicken thighs,,,Meat and poultry,
+Chicken drumsticks,,,Meat and poultry,chicken legs
+Chicken wings,,,Meat and poultry,
+Ground chicken,,,Meat and poultry,minced chicken; chicken mince
+"Turkey, whole",,,Meat and poultry,
+Turkey breast,,,Meat and poultry,
+Ground turkey,,,Meat and poultry,minced turkey; turkey mince
+Duck,,,Meat and poultry,
+Liver,,,Meat and poultry,
+Deli meat,,,Meat and poultry,lunch meat; cold cuts; sliced turkey
+Salami,,,Meat and poultry,pepperoni
+Salmon,,,Fish and seafood,
+"Tuna, fresh",,,Fish and seafood,tuna steak; ahi
+"Tuna, canned",,,Fish and seafood,tinned tuna
+Cod,,,Fish and seafood,
+Haddock,,,Fish and seafood,
+Halibut,,,Fish and seafood,
+Tilapia,,,Fish and seafood,
+Catfish,,,Fish and seafood,
+Trout,,,Fish and seafood,
+Mackerel,,,Fish and seafood,
+"Sardines, canned",,,Fish and seafood,tinned sardines
+Anchovies,,,Fish and seafood,
+Fish sticks,,,Fish and seafood,fish fingers
+Shrimp,,,Fish and seafood,prawns
+Crab,,,Fish and seafood,crab meat
+Lobster,,,Fish and seafood,
+Scallops,,,Fish and seafood,
+Mussels,,,Fish and seafood,
+Clams,,,Fish and seafood,
+Oysters,,,Fish and seafood,
+Squid,,,Fish and seafood,calamari
+White bread,,,Bread and bakery,sandwich bread
+Whole wheat bread,,,Bread and bakery,wholemeal bread; brown bread
+Sourdough bread,,,Bread and bakery,
+Rye bread,,,Bread and bakery,
+Baguette,,,Bread and bakery,French bread
+Dinner rolls,,,Bread and bakery,bread rolls
+Hamburger buns,,,Bread and bakery,burger buns; hot dog buns
+Bagels,,,Bread and bakery,
+English muffins,,,Bread and bakery,
+Pita bread,,,Bread and bakery,pitta
+Naan,,,Bread and bakery,
+Flour tortillas,,,Bread and bakery,wraps
+Corn tortillas,,,Bread and bakery,
+Pizza dough,,,Bread and bakery,
+Croissants,,,Bread and bakery,
+Muffins,,,Bread and bakery,
+Donuts,,,Bread and bakery,doughnuts
+Cake,,,Bread and bakery,
+Potato chips,,,Snacks and sweets,crisps
+Tortilla chips,,,Snacks and sweets,nachos; corn chips
+Pretzels,,,Snacks and sweets,
+Popcorn,,,Snacks and sweets,
+Crackers,,,Snacks and sweets,
+Rice cakes,,,Snacks and sweets,
+Trail mix,,,Snacks and sweets,
+Beef jerky,,,Snacks and sweets,
+Granola bars,,,Snacks and sweets,cereal bars
+Cookies,,,Snacks and sweets,biscuits
+Milk chocolate,,,Snacks and sweets,chocolate bar
+Dark chocolate,,,Snacks and sweets,chocolate bar
+Candy,,,Snacks and sweets,sweets
+Marshmallows,,,Snacks and sweets,

@@ -168,6 +168,11 @@ class ComponentScreenshotTest {
     }
 
     @Test
+    fun results_massOnly() = composeRule.captureComponentLightAndDark("results_mass_only") {
+        ResultsSection(currency = "$", prices = prices.filterKeys { it.isMass })
+    }
+
+    @Test
     fun history_empty() = composeRule.captureComponentLightAndDark("history_empty") {
         HistorySection(entries = emptyList(), onEntryClick = {})
     }

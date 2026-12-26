@@ -26,7 +26,7 @@ object FoodSearch {
         val nameAndSynonyms = name + food.synonyms.flatMap { wordsOf(it) }
 
         return when {
-            mainName.sameAs(query) -> 0
+            mainName.sameAs(query) || name.sameAs(query) -> 0
             // The last words are the food type: "rice" finds "White rice" before "Rice flour".
             mainName.takeLast(query.size).sameAs(query) -> 1
             query.allIn(name, Word::isSameAs) -> 2

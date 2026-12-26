@@ -46,7 +46,7 @@ data class MainUiState(
         get() = selectedFood?.let { food ->
             buildList {
                 if (food.category.isNotEmpty()) add("Category: ${food.category}")
-                add("Density: ${food.gMl} g/ml")
+                add(if (food.gMl != null) "Density: ${food.gMl} g/ml" else "Mass prices only")
                 if (food.biblioId.isNotEmpty()) add("Source: ${food.biblioId}")
             }.joinToString(" | ")
         } ?: ""

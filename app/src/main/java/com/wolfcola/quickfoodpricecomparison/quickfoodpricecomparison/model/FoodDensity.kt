@@ -2,7 +2,8 @@ package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model
 
 data class FoodDensity(
     val foodName: String,
-    val gMl: Double,
+    /** Null when the list has no density, as for meat and bread. Then there are only mass prices. */
+    val gMl: Double?,
     val specificGravity: Double? = null,
     val biblioId: String = "",
     val category: String = "",

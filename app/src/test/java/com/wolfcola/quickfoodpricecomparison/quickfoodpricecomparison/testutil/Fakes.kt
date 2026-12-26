@@ -16,6 +16,8 @@ import java.io.IOException
 val WATER = FoodDensity(foodName = "Water", gMl = 1.0, category = "Beverages")
 val MILK = FoodDensity(foodName = "Milk", gMl = 1.03, biblioId = "USDA", category = "Dairy")
 val FLOUR = FoodDensity(foodName = "Flour, wheat", gMl = 0.59, biblioId = "FAO", category = "Cereals")
+/** Has no density, so it has only mass prices. Not in TEST_FOODS. */
+val BEEF = FoodDensity(foodName = "Ground beef", gMl = null, category = "Meat")
 val TEST_FOODS = listOf(WATER, MILK, FLOUR)
 
 class FakeFoodDensitySource(

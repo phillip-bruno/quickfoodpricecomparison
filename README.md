@@ -1,11 +1,11 @@
 # Quick Food Price Comparison
 
-Quick Food Price Comparison is an Android app. It compares food prices per unit across more than 40 metric and imperial units. It uses density data for more than 160 common foods to convert between mass and volume.
+Quick Food Price Comparison is an Android app. It compares food prices per unit across more than 40 metric and imperial units. It has a list of more than 300 common foods. It uses density data for most of them to convert between mass and volume.
 
 ## Features
 
 - Convert prices between metric and imperial units of mass and volume.
-- Get a price-per-volume estimate from a price-per-mass value. The app uses density data for more than 160 common foods in 13 groups.
+- Get a price-per-volume estimate from a price-per-mass value. The app has density data for more than 200 common foods. Other foods, such as meat, fish, bread and most snacks, have only mass prices.
 - Save a history of your conversions.
 - Export your history to a JSON file. Import it again later.
 - Set your own currency symbol.
@@ -24,7 +24,7 @@ Quick Food Price Comparison is an Android app. It compares food prices per unit 
 
 The food lists are CSV files in `app/src/main/assets/`:
 
-- `food_density.csv` is the list that the user searches. To add a food, add a row. Put a semicolon between synonyms. The densities come from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy). The `biblio_id` column shows the source of each row.
+- `food_density.csv` is the list that the user searches. To add a food, add a row. Put a semicolon between synonyms. If a food has no density, keep `g_ml` empty. The app then shows only its mass prices. The densities come from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy). The `biblio_id` column shows the source of each row.
 - `food_density_legacy.csv` is the list from version 2.5.0 and earlier. The search does not show it. Do not change or delete it, because old history entries use its food names.
 
 ## Set up your computer
