@@ -51,12 +51,16 @@ class MainViewModel(
 
     private var allFoodItems: List<FoodDensity> = emptyList()
 
+    /** Only for history entries that use a name from the old food list; never shown in search. */
+    private var legacyFoodItems: List<FoodDensity> = emptyList()
+
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
             allFoodItems = repository.loadFoodDensities()
+            legacyFoodItems = repository.loadLegacyFoodDensities()
             val history = historyStore.load()
             // Published together, so history (and thus history clicks) only appears once foods
             // are available. Re-run any search typed while loading.
@@ -90,7 +94,11 @@ class MainViewModel(
     private fun searchFoods(query: String): List<FoodDensity> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return emptyList()
-        return allFoodItems.filter { it.foodName.lowercase().contains(q) || it.category.lowercase().contains(q) }
+        return allFoodItems.filter { food ->
+            food.foodName.lowercase().contains(q) ||
+                food.category.lowercase().contains(q) ||
+                food.synonyms.any { it.lowercase().contains(q) }
+        }
     }
 
     /**
@@ -146,6 +154,7 @@ class MainViewModel(
     fun onHistoryItemSelected(entry: HistoryEntry) {
         if (entry.unitSelection == null) return
         val food = allFoodItems.firstOrNull { it.foodName == entry.densitySelection }
+            ?: legacyFoodItems.firstOrNull { it.foodName == entry.densitySelection }
         val unitIndex = SELECTION_LIST.indexOfFirst { it.name == entry.unitSelection }
 
         _uiState.update {

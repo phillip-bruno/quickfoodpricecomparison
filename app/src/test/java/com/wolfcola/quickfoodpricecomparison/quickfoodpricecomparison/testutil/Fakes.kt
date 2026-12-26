@@ -18,8 +18,13 @@ val MILK = FoodDensity(foodName = "Milk", gMl = 1.03, biblioId = "USDA", categor
 val FLOUR = FoodDensity(foodName = "Flour, wheat", gMl = 0.59, biblioId = "FAO", category = "Cereals")
 val TEST_FOODS = listOf(WATER, MILK, FLOUR)
 
-class FakeFoodDensitySource(private val items: List<FoodDensity> = TEST_FOODS) : FoodDensitySource {
+class FakeFoodDensitySource(
+    private val items: List<FoodDensity> = TEST_FOODS,
+    private val legacyItems: List<FoodDensity> = emptyList()
+) : FoodDensitySource {
     override suspend fun loadFoodDensities(): List<FoodDensity> = items
+
+    override suspend fun loadLegacyFoodDensities(): List<FoodDensity> = legacyItems
 }
 
 class FakeHistoryStore(initial: List<HistoryEntry> = emptyList()) : HistoryStore {

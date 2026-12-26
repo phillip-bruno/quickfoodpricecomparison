@@ -37,6 +37,14 @@ class FoodDensityRepositoryTest {
     }
 
     @Test
+    fun `parseCsv splits synonyms and ignores an empty field`() {
+        val csv = "food_name,g_ml,synonyms\nKetchup,1.15,catsup; tomato sauce\nHoney,1.433,\n"
+        val items = FoodDensityRepository.parseCsv(ByteArrayInputStream(csv.toByteArray(Charsets.UTF_8)))
+        assertEquals(listOf("catsup", "tomato sauce"), items[0].synonyms)
+        assertEquals(emptyList<String>(), items[1].synonyms)
+    }
+
+    @Test
     fun `parseCsv handles BOM`() {
         val csv = "\uFEFFfood_name,g_ml\nwater,1.0\n"
         val stream = ByteArrayInputStream(csv.toByteArray(Charsets.UTF_8))

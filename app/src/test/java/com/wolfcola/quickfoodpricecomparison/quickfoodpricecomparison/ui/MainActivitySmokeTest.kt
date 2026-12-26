@@ -33,19 +33,19 @@ class MainActivitySmokeTest {
 
     @Test
     fun `real app searches the bundled data, converts and saves history to disk`() {
-        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performTextInput("tonic")
-        composeRule.waitForText("carbonated beverage, tonic water")
-        composeRule.onNodeWithText("carbonated beverage, tonic water").performClick()
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performTextInput("yoghurt")
+        composeRule.waitForText("Yogurt, plain")
+        composeRule.onNodeWithText("Yogurt, plain").performClick()
 
         composeRule.onNodeWithText("Convert").performClick()
 
         composeRule.onNodeWithText("Price Per Unit").assertExists()
         composeRule.onNodeWithTag(TestTags.historyRow(0)).performScrollTo()
-            .assertTextContains("carbonated beverage, tonic water")
+            .assertTextContains("Yogurt, plain")
         composeRule.waitUntil(5_000) {
             runBlocking { HistoryManager(composeRule.activity).load() }.isNotEmpty()
         }
         val saved = runBlocking { HistoryManager(composeRule.activity).load() }
-        assertEquals("carbonated beverage, tonic water", saved.single().densitySelection)
+        assertEquals("Yogurt, plain", saved.single().densitySelection)
     }
 }

@@ -14,6 +14,10 @@ class FoodDensityRepository(private val context: Context) : FoodDensitySource {
         parseCsv(context.assets.open("food_density.csv"))
     }
 
+    override suspend fun loadLegacyFoodDensities(): List<FoodDensity> = withContext(Dispatchers.IO) {
+        parseCsv(context.assets.open("food_density_legacy.csv"))
+    }
+
     companion object {
         fun parseCsv(inputStream: InputStream): List<FoodDensity> {
             val results = mutableListOf<FoodDensity>()
@@ -27,6 +31,7 @@ class FoodDensityRepository(private val context: Context) : FoodDensitySource {
                 val sgIdx = headerMap["specific_gravity"]
                 val biblioIdx = headerMap["biblio_id"]
                 val categoryIdx = headerMap["category"]
+                val synonymsIdx = headerMap["synonyms"]
 
                 var line = reader.readLine()
                 while (line != null) {
@@ -42,7 +47,8 @@ class FoodDensityRepository(private val context: Context) : FoodDensitySource {
                                     gMl = gMl,
                                     specificGravity = sgRaw.toDoubleOrNull(),
                                     biblioId = biblioIdx?.let { fields.getOrNull(it) } ?: "",
-                                    category = categoryIdx?.let { fields.getOrNull(it) } ?: ""
+                                    category = categoryIdx?.let { fields.getOrNull(it) } ?: "",
+                                    synonyms = parseSynonyms(synonymsIdx?.let { fields.getOrNull(it) })
                                 )
                             )
                         }
@@ -54,6 +60,10 @@ class FoodDensityRepository(private val context: Context) : FoodDensitySource {
             }
             return results
         }
+
+        /** Synonyms share one CSV field, with a semicolon between them. */
+        private fun parseSynonyms(field: String?): List<String> =
+            field.orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }
 
         fun parseCsvLine(line: String): List<String> {
             val fields = mutableListOf<String>()

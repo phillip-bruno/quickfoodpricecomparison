@@ -29,10 +29,11 @@ class MainViewModelTest {
     private fun newViewModel(
         items: List<FoodDensity> = listOf(water, milk),
         history: FakeHistoryStore = FakeHistoryStore(),
-        documents: FakeDocuments = FakeDocuments()
+        documents: FakeDocuments = FakeDocuments(),
+        legacyItems: List<FoodDensity> = emptyList()
     ) = MainViewModel(
         application = Application(),
-        repository = FakeFoodDensitySource(items),
+        repository = FakeFoodDensitySource(items, legacyItems),
         historyStore = history,
         documents = documents
     )
@@ -160,6 +161,43 @@ class MainViewModelTest {
         viewModel.onFoodSearchQueryChanged("dairy")
 
         assertEquals(listOf(milk), viewModel.uiState.value.foodSearchResults)
+    }
+
+    @Test
+    fun `food search matches synonyms, case-insensitively`() {
+        val yogurt = FoodDensity(foodName = "Yogurt", gMl = 1.036, synonyms = listOf("Yoghurt"))
+        val viewModel = newViewModel(items = listOf(water, yogurt))
+
+        viewModel.onFoodSearchQueryChanged("yoGHurt")
+
+        assertEquals(listOf(yogurt), viewModel.uiState.value.foodSearchResults)
+    }
+
+    @Test
+    fun `food search does not show legacy foods`() {
+        val legacy = FoodDensity(foodName = "water, mineralwater", gMl = 1.037)
+        val viewModel = newViewModel(legacyItems = listOf(legacy))
+
+        viewModel.onFoodSearchQueryChanged("water")
+
+        assertEquals(listOf(water), viewModel.uiState.value.foodSearchResults)
+    }
+
+    @Test
+    fun `selecting a history entry with a legacy food name converts with the legacy density`() {
+        val legacy = FoodDensity(foodName = "oil, vegetable, olive", gMl = 0.918)
+        val entry = HistoryEntry("Price per kilogram", "10", legacy.foodName, "")
+        val viewModel = newViewModel(
+            history = FakeHistoryStore(initial = listOf(entry)),
+            legacyItems = listOf(legacy)
+        )
+
+        viewModel.onHistoryItemSelected(entry)
+
+        val state = viewModel.uiState.value
+        assertEquals(legacy, state.selectedFood)
+        assertNotNull(state.result)
+        assertEquals(listOf(entry), state.history)
     }
 
     @Test

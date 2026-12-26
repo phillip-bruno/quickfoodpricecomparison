@@ -7,5 +7,12 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.Food
  * supply an in-memory fake instead of a real FoodDensityRepository (which needs a Context).
  */
 interface FoodDensitySource {
+    /** The foods that the user can search and select. */
     suspend fun loadFoodDensities(): List<FoodDensity>
+
+    /**
+     * The foods from the list in version 2.5.0 and earlier. The search does not show
+     * them. They exist only because history saves food names, and old entries use these names.
+     */
+    suspend fun loadLegacyFoodDensities(): List<FoodDensity>
 }
