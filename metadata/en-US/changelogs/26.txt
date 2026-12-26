@@ -1,0 +1,4 @@
+* Shows recent foods and food groups when the food field is empty
+* Finds foods with the search words in any order
+* Shows the best matches first
+* Matches singular and plural words, for example "strawberry"
