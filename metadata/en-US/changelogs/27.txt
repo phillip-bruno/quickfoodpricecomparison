@@ -1,0 +1,3 @@
+* Adds 147 foods: meat, fish, bread, snacks, coffee, tea, cheese, and more fruit and vegetables
+* Shows only mass prices for foods that have no density, such as meat and bread
+* Shows an exact food name first in the search
