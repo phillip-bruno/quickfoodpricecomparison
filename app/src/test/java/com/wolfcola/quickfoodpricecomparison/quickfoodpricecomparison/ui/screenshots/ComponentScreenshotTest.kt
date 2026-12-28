@@ -19,6 +19,7 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.c
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.captureScreen
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.setThemedComponent
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.TestTags
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.CurrencyDialog
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.FoodSearchField
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.HistorySection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.InputSection
@@ -57,6 +58,7 @@ class ComponentScreenshotTest {
         onUnitSelected = {},
         onFoodSearchQueryChanged = {},
         onFoodSelected = {},
+        onAddNote = {},
         onCommentChanged = {}
     )
 
@@ -71,6 +73,23 @@ class ComponentScreenshotTest {
     }
 
     @Test
+    fun input_noFoodError() = composeRule.captureComponentLightAndDark("input_no_food_error") {
+        Input(MainUiState(foodError = "Select a food"))
+    }
+
+    @Test
+    fun input_currencyDialog() {
+        val setDark = composeRule.setThemedComponent {
+            Input(MainUiState())
+            CurrencyDialog(currency = "$", onSave = {}, onDismiss = {})
+        }
+        // The dialog is a separate window, so capture the whole screen rather than one node.
+        composeRule.captureScreen("input_currency_dialog_light")
+        setDark(true)
+        composeRule.captureScreen("input_currency_dialog_dark")
+    }
+
+    @Test
     fun input_selectedFood() = composeRule.captureComponentLightAndDark("input_selected_food") {
         Input(
             MainUiState(
@@ -78,7 +97,8 @@ class ComponentScreenshotTest {
                 selectedUnitIndex = 13,
                 selectedFood = MILK,
                 foodSearchQuery = MILK.foodName,
-                comment = "Corner shop"
+                comment = "Corner shop",
+                noteOpen = true
             )
         )
     }

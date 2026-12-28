@@ -5,6 +5,7 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.Food
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.DocumentAccess
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.HistoryStore
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.SettingsStore
 import java.io.IOException
 
 /**
@@ -48,6 +49,17 @@ class FakeHistoryStore(initial: List<HistoryEntry> = emptyList()) : HistoryStore
     override suspend fun clear() {
         cleared = true
         saved = emptyList()
+    }
+}
+
+class FakeSettingsStore(initialCurrency: String? = null) : SettingsStore {
+    var currency: String? = initialCurrency
+        private set
+
+    override suspend fun loadCurrency(): String? = currency
+
+    override suspend fun saveCurrency(currency: String) {
+        this.currency = currency
     }
 }
 

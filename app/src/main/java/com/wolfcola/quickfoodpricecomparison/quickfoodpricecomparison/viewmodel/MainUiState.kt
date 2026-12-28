@@ -23,7 +23,11 @@ data class MainUiState(
     val foodSearchResults: List<FoodDensity> = emptyList(),
     val foodGroups: List<FoodGroup> = emptyList(),
     val selectedFood: FoodDensity? = null,
+    /** Set when the user tries to convert without a food. */
+    val foodError: String? = null,
     val comment: String = "",
+    /** The note field is hidden until the user asks for it or a history entry has a note. */
+    val noteOpen: Boolean = false,
     val result: ConversionResult? = null,
     val history: List<HistoryEntry> = emptyList(),
     /** One-off feedback (e.g. import/export outcome), shown once then cleared via onMessageShown(). */

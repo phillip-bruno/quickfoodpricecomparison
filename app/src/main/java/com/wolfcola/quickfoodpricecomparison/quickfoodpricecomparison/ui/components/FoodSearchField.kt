@@ -1,9 +1,7 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,17 +28,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodGroup
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.TestTags
@@ -59,7 +54,8 @@ fun FoodSearchField(
     onQueryChanged: (String) -> Unit,
     onFoodSelected: (FoodDensity) -> Unit,
     recentFoods: List<FoodDensity> = emptyList(),
-    foodGroups: List<FoodGroup> = emptyList()
+    foodGroups: List<FoodGroup> = emptyList(),
+    error: String? = null
 ) {
     val focusManager = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
@@ -68,95 +64,81 @@ fun FoodSearchField(
     val searching = query.isNotBlank() && results.isNotEmpty() && !hasSelection
     val browsing = focused && query.isBlank() && !hasSelection && foodGroups.isNotEmpty()
 
+    val supportingText = error ?: "No matches".takeIf { query.isNotBlank() && results.isEmpty() && !hasSelection }
+
     val selectFood = { food: FoodDensity ->
         onFoodSelected(food)
         focusManager.clearFocus()
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text("Food:", style = MaterialTheme.typography.bodyMedium)
-            ExposedDropdownMenuBox(
-                expanded = searching || browsing,
-                onExpandedChange = {},
-                modifier = Modifier.weight(1f)
+    ExposedDropdownMenuBox(
+        expanded = searching || browsing,
+        onExpandedChange = {},
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = {
+                openGroup = null
+                onQueryChanged(it)
+            },
+            label = { Text("Food") },
+            placeholder = { Text("Search food or category") },
+            isError = error != null,
+            supportingText = supportingText?.let { { Text(it) } },
+            trailingIcon = {
+                if (query.isNotEmpty() || browsing) {
+                    IconButton(onClick = {
+                        if (query.isNotEmpty()) onQueryChanged("")
+                        focusManager.clearFocus()
+                    }) {
+                        Icon(
+                            Icons.Default.Clear,
+                            contentDescription = if (query.isNotEmpty()) "Clear food" else "Close"
+                        )
+                    }
+                }
+            },
+            modifier = Modifier
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                .fillMaxWidth()
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (!it.isFocused) openGroup = null
+                }
+                .testTag(TestTags.FOOD_SEARCH_FIELD),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+        )
+        if (searching || browsing) {
+            val scrollState = rememberScrollState()
+            // The best matches are at the top, so each new search or group starts there.
+            LaunchedEffect(query, openGroup) { scrollState.scrollTo(0) }
+            ExposedDropdownMenu(
+                expanded = true,
+                // Taps on the keyboard can also request a dismissal, so do not close here.
+                onDismissRequest = {}
             ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = {
-                        openGroup = null
-                        onQueryChanged(it)
-                    },
-                    label = { Text("Search food or category") },
-                    trailingIcon = {
-                        if (query.isNotEmpty() || browsing) {
-                            IconButton(onClick = {
-                                if (query.isNotEmpty()) onQueryChanged("")
-                                focusManager.clearFocus()
-                            }) {
-                                Icon(
-                                    Icons.Default.Clear,
-                                    contentDescription = if (query.isNotEmpty()) "Clear" else "Close"
-                                )
-                            }
-                        }
-                    },
+                // ExposedDropdownMenuBox has its own Back handler, which calls onExpandedChange.
+                // The newest handler gets the event, so this one must be in the open menu.
+                BackHandler(enabled = browsing) {
+                    if (openGroup != null) openGroup = null else focusManager.clearFocus()
+                }
+                Column(
                     modifier = Modifier
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
-                        .fillMaxWidth()
-                        .onFocusChanged {
-                            focused = it.isFocused
-                            if (!it.isFocused) openGroup = null
-                        }
-                        .testTag(TestTags.FOOD_SEARCH_FIELD),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
-                )
-                if (searching || browsing) {
-                    val scrollState = rememberScrollState()
-                    // The best matches are at the top, so each new search or group starts there.
-                    LaunchedEffect(query, openGroup) { scrollState.scrollTo(0) }
-                    ExposedDropdownMenu(
-                        expanded = true,
-                        // Taps on the keyboard can also request a dismissal, so do not close here.
-                        onDismissRequest = {}
-                    ) {
-                        // ExposedDropdownMenuBox has its own Back handler, which calls onExpandedChange.
-                        // The newest handler gets the event, so this one must be in the open menu.
-                        BackHandler(enabled = browsing) {
-                            if (openGroup != null) openGroup = null else focusManager.clearFocus()
-                        }
-                        Column(
-                            modifier = Modifier
-                                // Three recent foods and the first food groups must fit.
-                                .heightIn(max = if (browsing) 288.dp else 240.dp)
-                                .verticalScroll(scrollState)
-                        ) {
-                            val group = openGroup
-                            when {
-                                searching -> results.forEach { FoodItem(it, onClick = selectFood) }
-                                group != null -> GroupFoods(group, onBack = { openGroup = null }, onFoodSelected = selectFood)
-                                else -> BrowseItems(recentFoods, foodGroups, onFoodSelected = selectFood, onGroupOpened = { openGroup = it })
-                            }
-                        }
+                        // Three recent foods and the first food groups must fit.
+                        .heightIn(max = if (browsing) 288.dp else 240.dp)
+                        .verticalScroll(scrollState)
+                ) {
+                    val group = openGroup
+                    when {
+                        searching -> results.forEach { FoodItem(it, onClick = selectFood) }
+                        group != null -> GroupFoods(group, onBack = { openGroup = null }, onFoodSelected = selectFood)
+                        else -> BrowseItems(recentFoods, foodGroups, onFoodSelected = selectFood, onGroupOpened = { openGroup = it })
                     }
                 }
             }
-        }
-
-        if (query.isNotBlank() && results.isEmpty() && !hasSelection) {
-            Text(
-                text = "No matches",
-                fontSize = 12.sp,
-                fontStyle = FontStyle.Italic,
-                color = LocalExtendedColors.current.foodInfo,
-                modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-            )
         }
     }
 }

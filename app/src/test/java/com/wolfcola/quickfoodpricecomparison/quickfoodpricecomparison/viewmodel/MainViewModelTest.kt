@@ -8,6 +8,7 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistenc
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeDocuments
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeFoodDensitySource
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeHistoryStore
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeSettingsStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,12 +31,14 @@ class MainViewModelTest {
     private fun newViewModel(
         items: List<FoodDensity> = listOf(water, milk),
         history: FakeHistoryStore = FakeHistoryStore(),
+        settings: FakeSettingsStore = FakeSettingsStore(),
         documents: FakeDocuments = FakeDocuments(),
         legacyItems: List<FoodDensity> = emptyList()
     ) = MainViewModel(
         application = Application(),
         repository = FakeFoodDensitySource(items, legacyItems),
         historyStore = history,
+        settings = settings,
         documents = documents
     )
 
@@ -62,13 +65,69 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `performConversion without a selected food does nothing`() {
+    fun `performConversion without a selected food sets an error until a food is selected`() {
         val viewModel = newViewModel()
         viewModel.onPriceChanged("10")
 
         viewModel.performConversion()
 
         assertNull(viewModel.uiState.value.result)
+        assertEquals("Select a food", viewModel.uiState.value.foodError)
+
+        viewModel.onFoodItemDirectlySelected(water)
+
+        assertNull(viewModel.uiState.value.foodError)
+    }
+
+    @Test
+    fun `performConversion reports a missing food and a bad price together`() {
+        val viewModel = newViewModel()
+        viewModel.onPriceChanged("abc")
+
+        viewModel.performConversion()
+
+        assertNotNull(viewModel.uiState.value.foodError)
+        assertNotNull(viewModel.uiState.value.priceError)
+    }
+
+    @Test
+    fun `the currency is loaded on start and saved when it changes`() {
+        val settings = FakeSettingsStore(initialCurrency = "€")
+        val viewModel = newViewModel(settings = settings)
+        assertEquals("€", viewModel.uiState.value.currency)
+
+        viewModel.onCurrencyChanged("CHF")
+
+        assertEquals("CHF", settings.currency)
+        assertEquals("CHF", newViewModel(settings = settings).uiState.value.currency)
+    }
+
+    @Test
+    fun `without a saved currency the symbol is a dollar sign`() {
+        assertEquals("$", newViewModel().uiState.value.currency)
+    }
+
+    @Test
+    fun `the note field opens for a history entry with a note only`() {
+        val withNote = HistoryEntry("Price per kilogram", "2", "Water", "tap")
+        val without = HistoryEntry("Price per kilogram", "3", "Milk", "")
+        val viewModel = newViewModel(history = FakeHistoryStore(initial = listOf(withNote, without)))
+
+        viewModel.onHistoryItemSelected(withNote)
+        assertTrue(viewModel.uiState.value.noteOpen)
+
+        viewModel.onHistoryItemSelected(without)
+        assertFalse(viewModel.uiState.value.noteOpen)
+    }
+
+    @Test
+    fun `the note field stays open when the user deletes the text`() {
+        val viewModel = newViewModel()
+        viewModel.onAddNote()
+        viewModel.onCommentChanged("a")
+        viewModel.onCommentChanged("")
+
+        assertTrue(viewModel.uiState.value.noteOpen)
     }
 
     @Test

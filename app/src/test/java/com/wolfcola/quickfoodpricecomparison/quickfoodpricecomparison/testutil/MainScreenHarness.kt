@@ -16,11 +16,13 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel.
 fun testViewModel(
     foods: List<FoodDensity> = TEST_FOODS,
     history: FakeHistoryStore = FakeHistoryStore(),
+    settings: FakeSettingsStore = FakeSettingsStore(),
     documents: FakeDocuments = FakeDocuments()
 ) = MainViewModel(
     application = ApplicationProvider.getApplicationContext<Application>(),
     repository = FakeFoodDensitySource(foods),
     historyStore = history,
+    settings = settings,
     documents = documents
 )
 

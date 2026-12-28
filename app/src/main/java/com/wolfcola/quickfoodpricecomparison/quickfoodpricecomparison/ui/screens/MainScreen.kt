@@ -101,6 +101,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 onUnitSelected = viewModel::onUnitSelected,
                 onFoodSearchQueryChanged = viewModel::onFoodSearchQueryChanged,
                 onFoodSelected = viewModel::onFoodItemDirectlySelected,
+                onAddNote = viewModel::onAddNote,
                 onCommentChanged = viewModel::onCommentChanged
             )
             HorizontalDivider()

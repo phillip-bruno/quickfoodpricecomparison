@@ -19,6 +19,8 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistenc
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.HistoryCodec
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.HistoryManager
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.HistoryStore
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.SettingsManager
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +43,7 @@ class MainViewModel(
     application: Application,
     repository: FoodDensitySource,
     private val historyStore: HistoryStore,
+    private val settings: SettingsStore,
     private val documents: DocumentAccess
 ) : AndroidViewModel(application) {
 
@@ -48,6 +51,7 @@ class MainViewModel(
         application,
         FoodDensityRepository(application),
         HistoryManager(application),
+        SettingsManager(application),
         ContentResolverDocuments(application)
     )
 
@@ -60,6 +64,9 @@ class MainViewModel(
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            settings.loadCurrency()?.let { saved -> _uiState.update { it.copy(currency = saved) } }
+        }
         viewModelScope.launch {
             allFoodItems = repository.loadFoodDensities()
             legacyFoodItems = repository.loadLegacyFoodDensities()
@@ -76,20 +83,27 @@ class MainViewModel(
         }
     }
 
-    fun onCurrencyChanged(value: String) = _uiState.update { it.copy(currency = value) }
+    fun onCurrencyChanged(value: String) {
+        _uiState.update { it.copy(currency = value) }
+        viewModelScope.launch {
+            if (attempt { settings.saveCurrency(value) } == null) showMessage("Couldn't save the currency symbol")
+        }
+    }
 
     fun onPriceChanged(value: String) = _uiState.update { it.copy(price = value, priceError = null) }
 
     fun onUnitSelected(index: Int) = _uiState.update { it.copy(selectedUnitIndex = index) }
 
-    fun onCommentChanged(value: String) = _uiState.update { it.copy(comment = value) }
+    fun onCommentChanged(value: String) = _uiState.update { it.copy(comment = value, noteOpen = true) }
+
+    fun onAddNote() = _uiState.update { it.copy(noteOpen = true) }
 
     fun onFoodSearchQueryChanged(query: String) = _uiState.update {
-        it.copy(foodSearchQuery = query, foodSearchResults = FoodSearch.search(allFoodItems, query), selectedFood = null)
+        it.copy(foodSearchQuery = query, foodSearchResults = FoodSearch.search(allFoodItems, query), selectedFood = null, foodError = null)
     }
 
     fun onFoodItemDirectlySelected(food: FoodDensity) = _uiState.update {
-        it.copy(selectedFood = food, foodSearchQuery = food.foodName, foodSearchResults = emptyList())
+        it.copy(selectedFood = food, foodSearchQuery = food.foodName, foodSearchResults = emptyList(), foodError = null)
     }
 
     fun onMessageShown() = _uiState.update { it.copy(message = null) }
@@ -100,16 +114,21 @@ class MainViewModel(
      */
     fun performConversion() {
         val state = _uiState.value
-        val food = state.selectedFood ?: return
+        val food = state.selectedFood
         val selection = SELECTION_LIST.getOrNull(state.selectedUnitIndex) ?: return
+        val input = PriceInput.parse(state.price)
 
-        val price = when (val input = PriceInput.parse(state.price)) {
-            is PriceInput.Invalid -> {
-                _uiState.update { it.copy(priceError = input.message) }
-                return
+        // Both errors show together, so the user can correct them in one pass.
+        if (food == null || input !is PriceInput.Valid) {
+            _uiState.update {
+                it.copy(
+                    priceError = (input as? PriceInput.Invalid)?.message,
+                    foodError = if (food == null) "Select a food" else null
+                )
             }
-            is PriceInput.Valid -> input.value
+            return
         }
+        val price = input.value
 
         val result = ConversionResult(
             pricePerGram = PriceConverter.round5(price / selection.massInGrams),
@@ -130,7 +149,7 @@ class MainViewModel(
             )
         )
 
-        _uiState.update { it.copy(result = result, priceError = null, history = history) }
+        _uiState.update { it.copy(result = result, priceError = null, foodError = null, history = history) }
         persist(history)
     }
 
@@ -160,7 +179,9 @@ class MainViewModel(
                 selectedFood = food,
                 foodSearchQuery = food?.foodName ?: "",
                 foodSearchResults = emptyList(),
-                comment = entry.comment ?: ""
+                foodError = null,
+                comment = entry.comment ?: "",
+                noteOpen = !entry.comment.isNullOrEmpty()
             )
         }
         performConversion()

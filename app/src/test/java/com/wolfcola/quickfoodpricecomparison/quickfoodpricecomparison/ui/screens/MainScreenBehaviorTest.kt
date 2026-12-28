@@ -1,11 +1,15 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.screens
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -16,12 +20,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.espresso.Espresso.pressBack
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.BEEF
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeHistoryStore
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeSettingsStore
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.TEST_FOODS
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.setMainScreen
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.testViewModel
@@ -55,6 +61,12 @@ class MainScreenBehaviorTest {
     private fun enterPrice(price: String) =
         composeRule.onNodeWithTag(TestTags.PRICE_FIELD).performTextReplacement(price)
 
+    private fun setCurrency(symbol: String) {
+        composeRule.onNodeWithTag(TestTags.CURRENCY_BUTTON).performClick()
+        composeRule.onNodeWithTag(TestTags.CURRENCY_FIELD).performTextReplacement(symbol)
+        composeRule.onNodeWithText("Save").performClick()
+    }
+
     private fun convert() = composeRule.onNodeWithText("Convert").performClick()
 
     private fun historyRow(index: Int) = composeRule.onNodeWithTag(TestTags.historyRow(index)).performScrollTo()
@@ -63,9 +75,9 @@ class MainScreenBehaviorTest {
     fun `fresh launch shows default inputs, empty history and no results`() {
         composeRule.setMainScreen(testViewModel())
 
-        composeRule.onNodeWithTag(TestTags.CURRENCY_FIELD).assertTextEquals("$")
-        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("1")
-        composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("Price per kilogram")
+        composeRule.onNodeWithTag(TestTags.CURRENCY_BUTTON).assertTextEquals("$")
+        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("Price", "1")
+        composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("kilogram")
         composeRule.onNodeWithText("No conversions yet. Press Convert to get started.").assertIsDisplayed()
         composeRule.onNodeWithText("Price Per Unit").assertDoesNotExist()
         composeRule.onNodeWithText("Clear").assertDoesNotExist()
@@ -105,14 +117,13 @@ class MainScreenBehaviorTest {
     }
 
     @Test
-    fun `selecting a food closes the dropdown and shows its info`() {
+    fun `selecting a food closes the dropdown and fills the field`() {
         composeRule.setMainScreen(testViewModel())
 
         searchAndSelect("mil", "Milk")
 
         composeRule.onNodeWithText("Dairy").assertDoesNotExist()
         composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextContains("Milk")
-        composeRule.onNodeWithText("Category: Dairy | Density: 1.03 g/ml | Source: USDA").assertIsDisplayed()
     }
 
     private fun openFoodField() = composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performClick()
@@ -130,7 +141,6 @@ class MainScreenBehaviorTest {
         composeRule.onNodeWithText("Milk").performClick()
 
         composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextContains("Milk")
-        composeRule.onNodeWithText("Category: Dairy | Density: 1.03 g/ml | Source: USDA").assertIsDisplayed()
         composeRule.onNodeWithText("Food groups").assertDoesNotExist()
     }
 
@@ -182,7 +192,7 @@ class MainScreenBehaviorTest {
         composeRule.setMainScreen(testViewModel())
         val closeActions = listOf<() -> Unit>(
             { composeRule.onNodeWithContentDescription("Close").performClick() },
-            { composeRule.onNodeWithText("Input").performClick() },
+            { composeRule.onAllNodes(isRoot()).onFirst().performTouchInput { click(Offset(centerX, bottom - 40f)) } },
             { composeRule.onNodeWithTag(TestTags.PRICE_FIELD).performClick() }
         )
         for (close in closeActions) {
@@ -200,16 +210,15 @@ class MainScreenBehaviorTest {
         convert()
         composeRule.onNodeWithText(tabLabel("American Volume")).performScrollTo().performClick()
 
-        composeRule.onNodeWithContentDescription("Clear").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Clear food").performScrollTo().performClick()
         searchAndSelect("bee", "Ground beef")
-        composeRule.onNodeWithText("Category: Meat | Mass prices only").assertIsDisplayed()
         convert()
         composeRule.onNodeWithText(tabLabel("American Mass")).performScrollTo().assertIsSelected()
         composeRule.onNodeWithText("1 lb").assertExists()
         composeRule.onNodeWithText(tabLabel("American Volume")).assertDoesNotExist()
         composeRule.onNodeWithText(tabLabel("Metric Volume")).assertDoesNotExist()
 
-        composeRule.onNodeWithContentDescription("Clear").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Clear food").performScrollTo().performClick()
         composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performTextInput("wat")
         // The history also shows "Water" now, so select the row in the dropdown.
         composeRule.onNode(hasText("Water") and hasText("Beverages")).performClick()
@@ -231,14 +240,13 @@ class MainScreenBehaviorTest {
         composeRule.setMainScreen(testViewModel())
         searchAndSelect("wat", "Water")
 
-        composeRule.onNodeWithContentDescription("Clear").performClick()
+        composeRule.onNodeWithContentDescription("Clear food").performClick()
 
-        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextEquals("Search food or category", "")
-        composeRule.onNodeWithText("Category: Beverages | Density: 1.0 g/ml").assertDoesNotExist()
+        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextEquals("Food", "")
     }
 
     @Test
-    fun `convert without a food does nothing`() {
+    fun `convert without a food asks for a food`() {
         val history = FakeHistoryStore()
         composeRule.setMainScreen(testViewModel(history = history))
 
@@ -246,7 +254,44 @@ class MainScreenBehaviorTest {
 
         composeRule.onNodeWithText("Price Per Unit").assertDoesNotExist()
         composeRule.onNodeWithText("No conversions yet. Press Convert to get started.").assertExists()
+        composeRule.onNodeWithText("Select a food").assertIsDisplayed()
         assertTrue(history.saved.isEmpty())
+
+        searchAndSelect("wat", "Water")
+        composeRule.onNodeWithText("Select a food").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the currency symbol opens a dialog, and only Save changes and stores it`() {
+        val settings = FakeSettingsStore()
+        composeRule.setMainScreen(testViewModel(settings = settings))
+
+        composeRule.onNodeWithTag(TestTags.CURRENCY_BUTTON).performClick()
+        composeRule.onNodeWithTag(TestTags.CURRENCY_FIELD).performTextReplacement("£")
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithTag(TestTags.CURRENCY_BUTTON).assertTextEquals("$")
+
+        setCurrency("CHF")
+        composeRule.onNodeWithTag(TestTags.CURRENCY_BUTTON).assertTextEquals("CHF")
+        assertEquals("CHF", settings.currency)
+    }
+
+    @Test
+    fun `an empty currency symbol keeps a visible button`() {
+        composeRule.setMainScreen(testViewModel(settings = FakeSettingsStore(initialCurrency = "")))
+
+        composeRule.onNodeWithTag(TestTags.CURRENCY_BUTTON).assertTextEquals("¤").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the note field is hidden until the user adds a note`() {
+        composeRule.setMainScreen(testViewModel())
+        composeRule.onNodeWithTag(TestTags.COMMENT_FIELD).assertDoesNotExist()
+
+        composeRule.onNodeWithText("Add a note").performClick()
+
+        composeRule.onNodeWithTag(TestTags.COMMENT_FIELD).assertIsFocused()
+        composeRule.onNodeWithText("Add a note").assertDoesNotExist()
     }
 
     @Test
@@ -255,7 +300,8 @@ class MainScreenBehaviorTest {
         composeRule.setMainScreen(testViewModel(history = history))
         enterPrice("10")
         searchAndSelect("wat", "Water")
-        composeRule.onNodeWithTag(TestTags.COMMENT_FIELD).performTextInput("store A")
+        composeRule.onNodeWithText("Add a note").performClick()
+        composeRule.onNodeWithTag(TestTags.COMMENT_FIELD).assertIsFocused().performTextInput("store A")
 
         convert()
 
@@ -296,10 +342,10 @@ class MainScreenBehaviorTest {
         searchAndSelect("wat", "Water")
 
         composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).performClick()
-        composeRule.onNodeWithText("Price per pound").performScrollTo().performClick()
+        composeRule.onNodeWithText("pound").performScrollTo().performClick()
         convert()
 
-        composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("Price per pound")
+        composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("pound")
         historyRow(0).assertTextContains("Price per pound")
         // $1/lb is $1 for the "1 lb" result row.
         composeRule.onNodeWithText(tabLabel("American Mass")).performScrollTo().performClick()
@@ -330,15 +376,15 @@ class MainScreenBehaviorTest {
     @Test
     fun `clear button resets inputs but keeps currency and history`() {
         composeRule.setMainScreen(testViewModel())
-        composeRule.onNodeWithTag(TestTags.CURRENCY_FIELD).performTextReplacement("€")
+        setCurrency("€")
         enterPrice("10")
         searchAndSelect("wat", "Water")
         convert()
 
         composeRule.onNodeWithText("Clear").performClick()
 
-        composeRule.onNodeWithTag(TestTags.CURRENCY_FIELD).assertTextEquals("€")
-        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("1")
+        composeRule.onNodeWithTag(TestTags.CURRENCY_BUTTON).assertTextEquals("€")
+        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("Price", "1")
         composeRule.onNodeWithText("Price Per Unit").assertDoesNotExist()
         composeRule.onNodeWithText("Clear").assertDoesNotExist()
         historyRow(0).assertTextContains("Water")
@@ -354,7 +400,7 @@ class MainScreenBehaviorTest {
         composeRule.onNodeWithContentDescription("Menu").performClick()
         composeRule.onNodeWithText("Clear Input").performClick()
 
-        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("1")
+        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("Price", "1")
         composeRule.onNodeWithText("Price Per Unit").assertDoesNotExist()
         composeRule.onNodeWithText("Clear Input").assertDoesNotExist() // menu closed
     }
@@ -394,8 +440,8 @@ class MainScreenBehaviorTest {
 
         historyRow(0).performClick()
 
-        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).performScrollTo().assertTextEquals("4")
-        composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("Price per 500 grams")
+        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).performScrollTo().assertTextContains("4")
+        composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("500 grams")
         composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextContains("Milk")
         composeRule.onNodeWithTag(TestTags.COMMENT_FIELD).assertTextContains("corner shop")
         // $4 per 500 g = $0.008/g.
