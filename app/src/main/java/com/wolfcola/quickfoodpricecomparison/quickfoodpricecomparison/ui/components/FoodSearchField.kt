@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodGroup
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.TestTags
-import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.theme.LocalExtendedColors
 
 /**
  * The food field. When it has focus and no text, its dropdown shows [recentFoods] and
@@ -184,7 +183,7 @@ private fun FoodItem(food: FoodDensity, showCategory: Boolean = true, onClick: (
                     Text(
                         text = food.category,
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalExtendedColors.current.foodInfo
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
