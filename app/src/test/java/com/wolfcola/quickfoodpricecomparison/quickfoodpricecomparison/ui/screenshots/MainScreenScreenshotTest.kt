@@ -57,6 +57,12 @@ class MainScreenScreenshotTest {
         performConversion()
     }
 
+    /** The same conversion, with the form open again. */
+    private fun formViewModel() = convertedViewModel().apply { onEditInput() }
+
+    /** The same conversion, with the history open. */
+    private fun historyViewModel() = convertedViewModel().apply { onOpenHistory() }
+
     @Test
     fun fresh() {
         composeRule.setMainScreen(testViewModel(), darkTheme = { dark }, ripples = false)
@@ -82,26 +88,42 @@ class MainScreenScreenshotTest {
 
     @Test
     fun formWithData() {
-        val viewModel = convertedViewModel().apply { onEditInput() }
-        composeRule.setMainScreen(viewModel, darkTheme = { dark }, ripples = false)
+        composeRule.setMainScreen(formViewModel(), darkTheme = { dark }, ripples = false)
         composeRule.captureRoot("screen_form_with_recent_light")
         dark = true
         composeRule.captureRoot("screen_form_with_recent_dark")
     }
 
     @Test
-    fun overflowMenuOpen() {
-        composeRule.setMainScreen(testViewModel(), ripples = false)
+    fun history() {
+        composeRule.setMainScreen(historyViewModel(), darkTheme = { dark }, ripples = false)
+        composeRule.captureRoot("screen_history_light")
+        dark = true
+        composeRule.captureRoot("screen_history_dark")
+    }
+
+    @Test
+    fun history_menuOpen() {
+        composeRule.setMainScreen(historyViewModel(), ripples = false)
         composeRule.onNodeWithContentDescription("Menu").performClick()
-        composeRule.captureScreen("screen_menu_open")
+        composeRule.captureScreen("screen_history_menu_open")
+    }
+
+    @Test
+    fun history_undo() {
+        composeRule.setMainScreen(historyViewModel(), ripples = false)
+        composeRule.onNodeWithContentDescription("Menu").performClick()
+        composeRule.onNodeWithText("Clear history").performClick()
+        composeRule.waitForText("History cleared")
+        composeRule.captureRoot("screen_history_undo")
     }
 
     @Test
     fun snackbar() {
         val pickers = FakeActivityResults().apply { nextUri = Uri.parse("content://docs/out.json") }
-        composeRule.setMainScreen(testViewModel(history = history), activityResults = pickers, ripples = false)
+        composeRule.setMainScreen(historyViewModel(), activityResults = pickers, ripples = false)
         composeRule.onNodeWithContentDescription("Menu").performClick()
-        composeRule.onNodeWithText("Export History").performClick()
+        composeRule.onNodeWithText("Export history").performClick()
         composeRule.waitForText("History exported")
         composeRule.captureRoot("screen_snackbar")
     }
@@ -121,6 +143,20 @@ class MainScreenScreenshotTest {
     }
 
     @Test
+    @Config(fontScale = 2.0f)
+    fun form_fontScale200() {
+        composeRule.setMainScreen(formViewModel(), ripples = false)
+        composeRule.captureRoot("screen_form_font_200")
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun history_fontScale200() {
+        composeRule.setMainScreen(historyViewModel(), ripples = false)
+        composeRule.captureRoot("screen_history_font_200")
+    }
+
+    @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun narrowPhone() {
         composeRule.setMainScreen(convertedViewModel(), ripples = false)
@@ -128,9 +164,30 @@ class MainScreenScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun form_narrowPhone() {
+        composeRule.setMainScreen(formViewModel(), ripples = false)
+        composeRule.captureRoot("screen_form_narrow_320dp")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun history_narrowPhone() {
+        composeRule.setMainScreen(historyViewModel(), ripples = false)
+        composeRule.captureRoot("screen_history_narrow_320dp")
+    }
+
+    @Test
     fun landscape() {
         RuntimeEnvironment.setQualifiers("+land")
         composeRule.setMainScreen(convertedViewModel(), ripples = false)
         composeRule.captureRoot("screen_converted_landscape")
+    }
+
+    @Test
+    fun form_landscape() {
+        RuntimeEnvironment.setQualifiers("+land")
+        composeRule.setMainScreen(formViewModel(), ripples = false)
+        composeRule.captureRoot("screen_form_landscape")
     }
 }

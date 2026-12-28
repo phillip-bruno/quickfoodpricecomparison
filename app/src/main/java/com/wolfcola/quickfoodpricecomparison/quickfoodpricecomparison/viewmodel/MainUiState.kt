@@ -13,8 +13,14 @@ data class ConversionResult(
     val prices: Map<ConversionUnit, Double>
 )
 
+/** Text for a snackbar. [canUndoClear] adds an Undo button, which restores the cleared history. */
+data class UiMessage(val text: String, val canUndoClear: Boolean = false)
+
 /** With more than this, the recent foods push the food groups out of view. */
 private const val MAX_RECENT_FOODS = 3
+
+/** The form has space for this number of entries. The history screen shows all of them. */
+private const val MAX_RECENT_ENTRIES = 3
 
 private const val DEFAULT_PRICE = "1"
 
@@ -35,10 +41,13 @@ data class MainUiState(
     val result: ConversionResult? = null,
     /** True while the result screen is open. */
     val showResult: Boolean = false,
+    /** True while the history screen is open. It is on top of the form or the result. */
+    val showHistory: Boolean = false,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
+    /** Oldest first, as in the history file. The screens show the newest first. */
     val history: List<HistoryEntry> = emptyList(),
     /** One-off feedback (e.g. import/export outcome), shown once then cleared via onMessageShown(). */
-    val message: String? = null
+    val message: UiMessage? = null
 ) {
     /** True when the form has data that the user can clear. */
     val showClearButton: Boolean
@@ -47,6 +56,9 @@ data class MainUiState(
     /** What the user entered, for example "$4.99 per pound". */
     val priceSummary: String
         get() = "$currency${formatEnteredPrice(price)} per ${SELECTION_LIST.getOrNull(selectedUnitIndex)?.unitText.orEmpty()}"
+
+    /** The newest entries, newest first. */
+    val recentEntries: List<HistoryEntry> get() = history.takeLast(MAX_RECENT_ENTRIES).asReversed()
 
     /** The foods of the newest history entries, without repeats. Foods from the legacy list are left out. */
     val recentFoods: List<FoodDensity>

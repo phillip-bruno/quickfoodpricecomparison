@@ -70,6 +70,8 @@ class MainScreenBehaviorTest {
     private fun assertResult(size: String, price: String) =
         composeRule.onNode(hasText(size) and hasText(price)).performScrollTo().assertIsDisplayed()
 
+    private fun openHistory() = composeRule.onNodeWithContentDescription("History").performClick()
+
     private fun convert() = composeRule.onNodeWithText("Convert").performClick()
 
     private fun historyRow(index: Int) = composeRule.onNodeWithTag(TestTags.historyRow(index)).performScrollTo()
@@ -81,7 +83,7 @@ class MainScreenBehaviorTest {
         composeRule.onNodeWithTag(TestTags.CURRENCY_BUTTON).assertTextEquals("$")
         composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("Price", "1")
         composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("kilogram")
-        composeRule.onNodeWithText("No conversions yet. Press Convert to get started.").assertIsDisplayed()
+        composeRule.onNodeWithText("Recent").assertDoesNotExist()
         composeRule.onNodeWithText("Show all sizes").assertDoesNotExist()
         composeRule.onNodeWithText("Clear").assertDoesNotExist()
     }
@@ -247,7 +249,7 @@ class MainScreenBehaviorTest {
         convert()
 
         composeRule.onNodeWithText("Show all sizes").assertDoesNotExist()
-        composeRule.onNodeWithText("No conversions yet. Press Convert to get started.").assertExists()
+        composeRule.onNodeWithText("Recent").assertDoesNotExist()
         composeRule.onNodeWithText("Select a food").assertIsDisplayed()
         assertTrue(history.saved.isEmpty())
 
@@ -314,8 +316,7 @@ class MainScreenBehaviorTest {
 
         edit()
         historyRow(0)
-            .assertTextContains("Price per kilogram")
-            .assertTextContains("10")
+            .assertTextContains("10.00 / kg")
             .assertTextContains("Milk")
             .assertTextContains("store A")
     }
@@ -398,7 +399,7 @@ class MainScreenBehaviorTest {
 
         edit()
         composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("pound")
-        historyRow(0).assertTextContains("Price per pound")
+        historyRow(0).assertTextContains("1.00 / lb")
     }
 
     @Test
@@ -445,31 +446,91 @@ class MainScreenBehaviorTest {
     }
 
     @Test
-    fun `menu clear history empties the list and the store`() {
-        val history = FakeHistoryStore(initial = listOf(HistoryEntry("Price per gram", "3", "Milk", "")))
+    fun `clear history empties the list and the store, and Undo restores them`() {
+        val entry = HistoryEntry("Price per gram", "3", "Milk", "")
+        val history = FakeHistoryStore(initial = listOf(entry))
         composeRule.setMainScreen(testViewModel(history = history))
+        openHistory()
         historyRow(0).assertTextContains("Milk")
 
         composeRule.onNodeWithContentDescription("Menu").performClick()
-        composeRule.onNodeWithText("Clear History").performClick()
+        composeRule.onNodeWithText("Clear history").performClick()
 
-        composeRule.onNodeWithText("No conversions yet. Press Convert to get started.").assertExists()
+        composeRule.onNodeWithText("No conversions yet. Your conversions will show here.").assertIsDisplayed()
         composeRule.onNodeWithTag(TestTags.historyRow(0)).assertDoesNotExist()
         assertTrue(history.cleared)
+        assertTrue(history.saved.isEmpty())
+
+        composeRule.waitForText("History cleared")
+        composeRule.onNodeWithText("Undo").performClick()
+
+        composeRule.waitForText("Milk")
+        historyRow(0).assertTextContains("3.00 / g")
+        assertEquals(listOf(entry), history.saved)
     }
 
     @Test
-    fun `saved history is shown on launch`() {
-        val history = FakeHistoryStore(
-            initial = listOf(
-                HistoryEntry("Price per kilogram", "2", "Water", "tap"),
-                HistoryEntry("Price per gram", "3", "Milk", "")
-            )
-        )
-        composeRule.setMainScreen(testViewModel(history = history))
+    fun `the form shows the three newest entries, and See all opens the full history`() {
+        val names = listOf("Water", "Milk", "Flour, wheat", "Milk")
+        val entries = names.mapIndexed { i, food -> HistoryEntry("Price per kilogram", "${i + 1}", food, "note $i") }
+        composeRule.setMainScreen(testViewModel(history = FakeHistoryStore(initial = entries)))
 
-        historyRow(0).assertTextContains("Water").assertTextContains("tap")
-        historyRow(1).assertTextContains("Milk")
+        historyRow(0).assertTextContains("4.00 / kg").assertTextContains("note 3")
+        historyRow(2).assertTextContains("2.00 / kg")
+        composeRule.onNodeWithTag(TestTags.historyRow(3)).assertDoesNotExist()
+
+        composeRule.onNodeWithText("See all").performScrollTo().performClick()
+
+        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertDoesNotExist()
+        historyRow(0).assertTextContains("4.00 / kg")
+        historyRow(3).assertTextContains("Water").assertTextContains("1.00 / kg").assertTextContains("note 0")
+    }
+
+    @Test
+    fun `Back closes the history and shows the screen below it`() {
+        composeRule.setMainScreen(testViewModel())
+        val waysBack = listOf<() -> Unit>(
+            { composeRule.onNodeWithContentDescription("Back").performClick() },
+            { pressBack() }
+        )
+        for (goBack in waysBack) {
+            openHistory()
+            composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertDoesNotExist()
+            goBack()
+            composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertIsDisplayed()
+        }
+
+        searchAndSelect("wat", "Water")
+        convert()
+        for (goBack in waysBack) {
+            openHistory()
+            composeRule.onNodeWithText("Show all sizes").assertDoesNotExist()
+            goBack()
+            composeRule.onNodeWithText("Show all sizes").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `an entry on the history screen opens its result`() {
+        val entry = HistoryEntry("Price per 500 grams", "4", "Milk", "")
+        composeRule.setMainScreen(testViewModel(history = FakeHistoryStore(initial = listOf(entry))))
+        openHistory()
+
+        historyRow(0).performClick()
+
+        composeRule.onNodeWithText("$4.00 per 500 grams").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an entry with missing or unknown data still shows`() {
+        val entries = listOf(
+            HistoryEntry("Price per stone", "2.345", null, null),
+            HistoryEntry(null, "abc", "Water", null)
+        )
+        composeRule.setMainScreen(testViewModel(history = FakeHistoryStore(initial = entries)))
+
+        historyRow(0).assertTextContains("Water").assertTextContains("abc")
+        historyRow(1).assertTextContains("Unknown food").assertTextContains("2.345 / Price per stone")
     }
 
     @Test

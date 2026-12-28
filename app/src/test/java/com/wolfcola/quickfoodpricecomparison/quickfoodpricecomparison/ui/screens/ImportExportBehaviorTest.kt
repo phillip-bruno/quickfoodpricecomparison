@@ -1,8 +1,11 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.screens
 
 import android.net.Uri
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -45,6 +48,9 @@ class ImportExportBehaviorTest {
     private val pickers = FakeActivityResults()
 
     private fun chooseFromMenu(item: String) {
+        if (composeRule.onAllNodesWithContentDescription("Menu").fetchSemanticsNodes().isEmpty()) {
+            composeRule.onNodeWithContentDescription("History").performClick()
+        }
         composeRule.onNodeWithContentDescription("Menu").performClick()
         composeRule.onNodeWithText(item).performClick()
     }
@@ -55,7 +61,7 @@ class ImportExportBehaviorTest {
         composeRule.setMainScreen(testViewModel(history = history, documents = documents), activityResults = pickers)
         pickers.nextUri = Uri.parse("content://docs/out.json")
 
-        chooseFromMenu("Export History")
+        chooseFromMenu("Export history")
 
         composeRule.waitForText("History exported")
         val suggestedName = pickers.launches.single() as String
@@ -67,10 +73,11 @@ class ImportExportBehaviorTest {
     @Test
     fun `a failed export is reported`() {
         documents.failWrite = true
-        composeRule.setMainScreen(testViewModel(documents = documents), activityResults = pickers)
+        val history = FakeHistoryStore(initial = listOf(water))
+        composeRule.setMainScreen(testViewModel(history = history, documents = documents), activityResults = pickers)
         pickers.nextUri = Uri.parse("content://docs/out.json")
 
-        chooseFromMenu("Export History")
+        chooseFromMenu("Export history")
 
         composeRule.waitForText("Couldn't export history")
     }
@@ -82,12 +89,12 @@ class ImportExportBehaviorTest {
         composeRule.setMainScreen(testViewModel(history = history, documents = documents), activityResults = pickers)
         pickers.nextUri = Uri.parse("content://docs/in.json")
 
-        chooseFromMenu("Import History")
+        chooseFromMenu("Import history")
 
         composeRule.waitForText("Imported 2 new entries")
-        composeRule.onNodeWithTag(TestTags.historyRow(0)).performScrollTo().assertTextContains("Water")
+        composeRule.onNodeWithTag(TestTags.historyRow(0)).performScrollTo().assertTextContains("Flour, wheat")
         composeRule.onNodeWithTag(TestTags.historyRow(1)).performScrollTo().assertTextContains("Milk")
-        composeRule.onNodeWithTag(TestTags.historyRow(2)).performScrollTo().assertTextContains("Flour, wheat")
+        composeRule.onNodeWithTag(TestTags.historyRow(2)).performScrollTo().assertTextContains("Water")
         composeRule.onNodeWithTag(TestTags.historyRow(3)).assertDoesNotExist()
         assertEquals(listOf(water, milk, flour), history.saved)
         assertEquals("*/*", pickers.launches.single())
@@ -100,7 +107,7 @@ class ImportExportBehaviorTest {
         composeRule.setMainScreen(testViewModel(history = history, documents = documents), activityResults = pickers)
         pickers.nextUri = Uri.parse("content://docs/cat.jpg")
 
-        chooseFromMenu("Import History")
+        chooseFromMenu("Import history")
 
         composeRule.waitForText("Couldn't read that file as history")
         composeRule.onNodeWithTag(TestTags.historyRow(1)).assertDoesNotExist()
@@ -113,13 +120,25 @@ class ImportExportBehaviorTest {
         composeRule.setMainScreen(testViewModel(history = history, documents = documents), activityResults = pickers)
         pickers.nextUri = null
 
-        chooseFromMenu("Export History")
-        chooseFromMenu("Import History")
+        chooseFromMenu("Export history")
+        chooseFromMenu("Import history")
         composeRule.waitForIdle()
 
         assertEquals(2, pickers.launches.size)
         assertTrue(documents.files.isEmpty())
         assertEquals(listOf(water), history.saved)
         composeRule.onNodeWithText("History exported").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an empty history can import, but not export or clear`() {
+        composeRule.setMainScreen(testViewModel(), activityResults = pickers)
+
+        composeRule.onNodeWithContentDescription("History").performClick()
+        composeRule.onNodeWithContentDescription("Menu").performClick()
+
+        composeRule.onNodeWithText("Import history").assertIsEnabled()
+        composeRule.onNodeWithText("Export history").assertIsNotEnabled()
+        composeRule.onNodeWithText("Clear history").assertIsNotEnabled()
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.UnitSystem
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.HistoryButton
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.ResultsSection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel.ConversionResult
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel.MainUiState
@@ -36,6 +37,7 @@ fun ResultScreen(
     state: MainUiState,
     result: ConversionResult,
     onEdit: () -> Unit,
+    onOpenHistory: () -> Unit,
     onUnitSystemSelected: (UnitSystem) -> Unit,
     snackbarHost: @Composable () -> Unit
 ) {
@@ -50,7 +52,8 @@ fun ResultScreen(
                     IconButton(onClick = onEdit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                actions = { HistoryButton(onClick = onOpenHistory) }
             )
         }
     ) { padding ->

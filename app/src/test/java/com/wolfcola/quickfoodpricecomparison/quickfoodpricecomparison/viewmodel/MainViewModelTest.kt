@@ -261,6 +261,43 @@ class MainViewModelTest {
 
         assertTrue(history.cleared)
         assertTrue(viewModel.uiState.value.history.isEmpty())
+        assertEquals(UiMessage("History cleared", canUndoClear = true), viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `undoClearHistory restores and saves the entries, before a conversion made after the clear`() {
+        val old = HistoryEntry("Price per kilogram", "2", "Water", "tap")
+        val history = FakeHistoryStore(initial = listOf(old))
+        val viewModel = newViewModel(history = history)
+        viewModel.clearHistory()
+        viewModel.onFoodItemDirectlySelected(milk)
+        viewModel.performConversion()
+
+        viewModel.undoClearHistory()
+
+        assertEquals(listOf("Water", "Milk"), viewModel.uiState.value.history.map { it.densitySelection })
+        assertEquals(viewModel.uiState.value.history, history.saved)
+    }
+
+    @Test
+    fun `recent entries are the three newest, newest first`() {
+        val history = (1..5).map { HistoryEntry("Price per kilogram", "$it", "Water", "") }
+        val viewModel = newViewModel(history = FakeHistoryStore(initial = history))
+
+        assertEquals(listOf("5", "4", "3"), viewModel.uiState.value.recentEntries.map { it.unitValue })
+    }
+
+    @Test
+    fun `a selected history entry closes the history and opens the result`() {
+        val entry = HistoryEntry("Price per kilogram", "2", "Water", "")
+        val viewModel = newViewModel(history = FakeHistoryStore(initial = listOf(entry)))
+        viewModel.onOpenHistory()
+        assertTrue(viewModel.uiState.value.showHistory)
+
+        viewModel.onHistoryItemSelected(entry)
+
+        assertFalse(viewModel.uiState.value.showHistory)
+        assertTrue(viewModel.uiState.value.showResult)
     }
 
     @Test
@@ -368,7 +405,7 @@ class MainViewModelTest {
         viewModel.exportHistory("content://out")
 
         assertEquals(listOf(entry), HistoryCodec.decode(String(documents.files.getValue("content://out"))))
-        assertEquals("History exported", viewModel.uiState.value.message)
+        assertEquals("History exported", viewModel.uiState.value.message?.text)
     }
 
     @Test
@@ -385,7 +422,7 @@ class MainViewModelTest {
 
         assertEquals(listOf(existing, fresh), viewModel.uiState.value.history)
         assertEquals(listOf(existing, fresh), history.saved)
-        assertEquals("Imported 1 new entry", viewModel.uiState.value.message)
+        assertEquals("Imported 1 new entry", viewModel.uiState.value.message?.text)
     }
 
     @Test
@@ -397,7 +434,7 @@ class MainViewModelTest {
         viewModel.importHistory("content://in")
 
         assertEquals(listOf(existing), viewModel.uiState.value.history)
-        assertEquals("Couldn't read that file as history", viewModel.uiState.value.message)
+        assertEquals("Couldn't read that file as history", viewModel.uiState.value.message?.text)
     }
 
     @Test
@@ -407,6 +444,6 @@ class MainViewModelTest {
 
         viewModel.onMessageShown()
 
-        assertNull(viewModel.uiState.value.message)
+        assertNull(viewModel.uiState.value.message?.text)
     }
 }

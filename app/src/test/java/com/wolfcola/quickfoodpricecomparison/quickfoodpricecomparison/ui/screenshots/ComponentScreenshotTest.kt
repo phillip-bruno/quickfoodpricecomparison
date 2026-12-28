@@ -28,6 +28,7 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.compone
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.HistorySection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.InputSection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.MainPrice
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.RecentSection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.ResultsSection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel.MainUiState
 import org.junit.Rule
@@ -200,6 +201,18 @@ class ComponentScreenshotTest {
     @Test
     fun history_empty() = composeRule.captureComponentLightAndDark("history_empty") {
         HistorySection(entries = emptyList(), onEntryClick = {})
+    }
+
+    @Test
+    fun recentEntries() = composeRule.captureComponentLightAndDark("recent_entries") {
+        RecentSection(
+            entries = listOf(
+                HistoryEntry("Price per pound", "3.49", "Milk", ""),
+                HistoryEntry("Price per 500 grams", "1.25", "Flour, wheat", "bulk bin"),
+            ),
+            onEntryClick = {},
+            onSeeAll = {}
+        )
     }
 
     @Test

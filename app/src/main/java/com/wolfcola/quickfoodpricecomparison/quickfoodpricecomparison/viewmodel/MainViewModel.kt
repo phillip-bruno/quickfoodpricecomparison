@@ -61,6 +61,8 @@ class MainViewModel(
     /** Only for history entries that use a name from the old food list; never shown in search. */
     private var legacyFoodItems: List<FoodDensity> = emptyList()
 
+    private var clearedHistory: List<HistoryEntry> = emptyList()
+
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
@@ -163,11 +165,27 @@ class MainViewModel(
         MainUiState(currency = it.currency, unitSystem = it.unitSystem, history = it.history, foodGroups = it.foodGroups)
     }
 
+    fun onOpenHistory() = _uiState.update { it.copy(showHistory = true) }
+
+    fun onCloseHistory() = _uiState.update { it.copy(showHistory = false) }
+
+    /** The entries stay in memory, so that [undoClearHistory] can restore them. */
     fun clearHistory() {
+        clearedHistory = _uiState.value.history
         _uiState.update { it.copy(history = emptyList()) }
         viewModelScope.launch {
-            if (attempt { historyStore.clear() } == null) showMessage("Couldn't clear saved history")
+            val cleared = attempt { historyStore.clear() } != null
+            val message = if (cleared) UiMessage("History cleared", canUndoClear = true) else UiMessage("Couldn't clear saved history")
+            _uiState.update { it.copy(message = message) }
         }
+    }
+
+    /** A conversion after the clear is newer than the restored entries, so it stays at the end. */
+    fun undoClearHistory() {
+        val restored = HistoryRules.merge(clearedHistory, _uiState.value.history)
+        clearedHistory = emptyList()
+        _uiState.update { it.copy(history = restored) }
+        persist(restored)
     }
 
     fun onHistoryItemSelected(entry: HistoryEntry) {
@@ -186,6 +204,7 @@ class MainViewModel(
                 foodSearchResults = emptyList(),
                 foodError = null,
                 showResult = false,
+                showHistory = false,
                 comment = entry.comment ?: "",
                 noteOpen = !entry.comment.isNullOrEmpty()
             )
@@ -223,7 +242,7 @@ class MainViewModel(
         }
     }
 
-    private fun showMessage(message: String) = _uiState.update { it.copy(message = message) }
+    private fun showMessage(message: String) = _uiState.update { it.copy(message = UiMessage(message)) }
 
     /** Runs [block], turning any failure (but not cancellation) into null. */
     private suspend fun <T> attempt(block: suspend () -> T): T? =
