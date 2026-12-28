@@ -1,0 +1,5 @@
+* New, simpler design: the price form, the result and the history each have their own screen
+* Shows one main price and the most common sizes first
+* Shows prices with fewer decimals
+* Shows the newest history entries first, and lets you undo Clear history
+* Remembers your currency symbol
