@@ -205,7 +205,7 @@ class MainScreenBehaviorTest {
         composeRule.onNodeWithText("Category: Meat | Mass prices only").assertIsDisplayed()
         convert()
         composeRule.onNodeWithText(tabLabel("American Mass")).performScrollTo().assertIsSelected()
-        composeRule.onNodeWithText("Price per 1 pound:").assertExists()
+        composeRule.onNodeWithText("1 lb").assertExists()
         composeRule.onNodeWithText(tabLabel("American Volume")).assertDoesNotExist()
         composeRule.onNodeWithText(tabLabel("Metric Volume")).assertDoesNotExist()
 
@@ -263,7 +263,7 @@ class MainScreenBehaviorTest {
         // $10/kg is $0.01/g: shown both as the price per unit and in the "per 1 gram" row.
         composeRule.onAllNodesWithText("$0.01").onFirst().assertIsDisplayed()
         composeRule.onNodeWithText("Results").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Price per 1 kilogram:").assertExists()
+        composeRule.onNodeWithText("1 kg").assertExists()
         composeRule.onNodeWithText("Clear").assertIsDisplayed()
         historyRow(0)
             .assertTextContains("Price per kilogram")
@@ -301,10 +301,10 @@ class MainScreenBehaviorTest {
 
         composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("Price per pound")
         historyRow(0).assertTextContains("Price per pound")
-        // $1/lb is $1 for the "Price per 1 pound" result row.
+        // $1/lb is $1 for the "1 lb" result row.
         composeRule.onNodeWithText(tabLabel("American Mass")).performScrollTo().performClick()
-        composeRule.onNodeWithText("Price per 1 pound:").assertExists()
-        composeRule.onAllNodesWithText("$1").onFirst().assertExists()
+        composeRule.onNodeWithText("1 lb").assertExists()
+        composeRule.onAllNodesWithText("$1.00").onFirst().assertExists()
     }
 
     @Test
@@ -316,15 +316,15 @@ class MainScreenBehaviorTest {
 
         composeRule.onNodeWithText(tabLabel("American Volume")).performScrollTo().performClick()
 
-        composeRule.onNodeWithText("Price per 1 cup:").assertExists()
-        // Water is 1 g/ml, so a 236.588 ml cup at $10/kg costs $2.36588.
-        composeRule.onNodeWithText("$2.36588").assertExists()
-        composeRule.onNodeWithText("Price per 1 kilogram:").assertDoesNotExist()
+        composeRule.onNodeWithText("1 cup").assertExists()
+        // Water is 1 g/ml, so a 236.588 ml cup at $10/kg costs $2.36588, shown as $2.37.
+        composeRule.onNodeWithText("$2.37").assertExists()
+        composeRule.onNodeWithText("1 kg").assertDoesNotExist()
 
         composeRule.onNodeWithText(tabLabel("Metric Volume")).performClick()
 
-        composeRule.onNodeWithText("Price per 1 liter:").assertExists()
-        composeRule.onNodeWithText("Price per 1 cup:").assertDoesNotExist()
+        composeRule.onNodeWithText("1 L").assertExists()
+        composeRule.onNodeWithText("1 cup").assertDoesNotExist()
     }
 
     @Test

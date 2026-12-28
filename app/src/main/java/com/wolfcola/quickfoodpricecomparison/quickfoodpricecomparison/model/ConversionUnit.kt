@@ -14,8 +14,9 @@ data class ConversionUnit(
     val isMass: Boolean get() = symbol.isMass
     val isVolume: Boolean get() = symbol.isVolume
 
-    fun displayLabel(): String {
+    /** For example "500 g" or "0.5 gallon". */
+    fun label(): String {
         val valueStr = if (value == 0.5) "0.5" else value.toInt().toString()
-        return "Price per $valueStr ${symbol.displayName}:"
+        return "$valueStr ${symbol.shortName}"
     }
 }

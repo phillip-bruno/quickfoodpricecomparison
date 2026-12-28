@@ -85,7 +85,7 @@ fun ResultsSection(currency: String, prices: Map<ConversionUnit, Double>) {
         Column(modifier = Modifier.padding(vertical = 4.dp)) {
             CONVERSION_UNITS.filter { it.category == category }.forEach { unit ->
                 prices[unit]?.let { value ->
-                    ResultRow(label = unit.displayLabel(), value = formatPrice(currency, value))
+                    ResultRow(label = unit.label(), value = formatPrice(currency, value))
                 }
             }
         }

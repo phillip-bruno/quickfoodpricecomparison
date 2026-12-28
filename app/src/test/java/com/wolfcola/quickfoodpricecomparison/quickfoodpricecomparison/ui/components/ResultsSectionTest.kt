@@ -30,12 +30,12 @@ class ResultsSectionTest {
             QuickFoodPriceComparisonTheme { ResultsSection(currency = "$", prices = prices) }
         }
         composeRule.onNodeWithText(tabLabel("Metric Volume")).performClick()
-        composeRule.onNodeWithText("Price per 1 liter:").assertExists()
+        composeRule.onNodeWithText("1 L").assertExists()
 
         restorationTester.emulateSavedInstanceStateRestore()
 
         composeRule.onNodeWithText(tabLabel("Metric Volume")).assertIsSelected()
-        composeRule.onNodeWithText("Price per 1 liter:").assertExists()
-        composeRule.onNodeWithText("Price per 1 kilogram:").assertDoesNotExist()
+        composeRule.onNodeWithText("1 L").assertExists()
+        composeRule.onNodeWithText("1 kg").assertDoesNotExist()
     }
 }

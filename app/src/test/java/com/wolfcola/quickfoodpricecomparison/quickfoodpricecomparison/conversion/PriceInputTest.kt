@@ -26,9 +26,28 @@ class PriceInputTest {
     }
 
     @Test
-    fun `formatPrice drops trailing zeros`() {
-        assertEquals("€10", formatPrice("€", 10.0))
-        assertEquals("€2.5", formatPrice("€", 2.50))
-        assertEquals("€0", formatPrice("€", 0.0))
+    fun `formatPrice shows two decimals for prices of 1 or more`() {
+        assertEquals("€10.00", formatPrice("€", 10.0))
+        assertEquals("€2.50", formatPrice("€", 2.50))
+        assertEquals("€11.00", formatPrice("€", 11.00107))
+        assertEquals("€1234.57", formatPrice("€", 1234.5678))
+    }
+
+    @Test
+    fun `formatPrice keeps three significant digits below 1, and at least two decimals`() {
+        assertEquals("€0.44", formatPrice("€", 0.44004))
+        assertEquals("€0.123", formatPrice("€", 0.12346))
+        assertEquals("€0.50", formatPrice("€", 0.5))
+        assertEquals("€1.00", formatPrice("€", 0.9999))
+        assertEquals("€0.00", formatPrice("€", 0.0))
+    }
+
+    @Test
+    fun `formatEnteredPrice adds decimals but never rounds`() {
+        assertEquals("2.00", formatEnteredPrice("2"))
+        assertEquals("1.50", formatEnteredPrice(" 1.5 "))
+        assertEquals("1.2599", formatEnteredPrice("1.2599"))
+        assertEquals("abc", formatEnteredPrice("abc"))
+        assertEquals("1e9", formatEnteredPrice("1e9"))
     }
 }

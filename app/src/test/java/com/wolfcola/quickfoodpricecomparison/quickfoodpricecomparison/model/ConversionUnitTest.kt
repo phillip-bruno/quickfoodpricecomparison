@@ -15,21 +15,21 @@ class ConversionUnitTest {
     }
 
     @Test
-    fun `displayLabel for g 500 is Price per 500 gram`() {
+    fun `label for g 500 is 500 g`() {
         val unit = ConversionUnit(UnitSymbol.G, 500.0)
-        assertEquals("Price per 500 gram:", unit.displayLabel())
+        assertEquals("500 g", unit.label())
     }
 
     @Test
-    fun `displayLabel for gallon half is Price per 0_5 gallon`() {
+    fun `label for gallon half is 0_5 gallon`() {
         val unit = ConversionUnit(UnitSymbol.GALLON, 0.5)
-        assertEquals("Price per 0.5 gallon:", unit.displayLabel())
+        assertEquals("0.5 gallon", unit.label())
     }
 
     @Test
-    fun `displayLabel for fluid_ounce uses its display name`() {
+    fun `label for fluid ounce uses its short name`() {
         val unit = ConversionUnit(UnitSymbol.FLUID_OUNCE, 1.0)
-        assertEquals("Price per 1 fluid ounce:", unit.displayLabel())
+        assertEquals("1 fl oz", unit.label())
     }
 
     @Test
