@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,14 +17,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,13 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.HistorySection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.InputSection
-import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.PricePerUnitDisplay
-import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.ResultsSection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel.MainViewModel
 
 /**
- * The only composable that knows about MainViewModel: it collects the single UI state and hands
- * plain values and callbacks to the stateless sections below.
+ * The only composable that knows about MainViewModel: it collects the single UI state, selects the
+ * screen to show, and hands plain values and callbacks to the stateless composables.
  */
 @Composable
 fun MainScreen(viewModel: MainViewModel) {
@@ -70,10 +66,25 @@ fun MainScreen(viewModel: MainViewModel) {
         ActivityResultContracts.GetContent()
     ) { uri -> uri?.let { viewModel.importHistory(it.toString()) } }
 
+    val snackbarHost = @Composable { SnackbarHost(snackbarHostState) }
+    val result = state.result
+
+    if (state.showResult && result != null) {
+        ResultScreen(
+            state = state,
+            result = result,
+            onEdit = viewModel::onEditInput,
+            onUnitSystemSelected = viewModel::onUnitSystemSelected,
+            snackbarHost = snackbarHost
+        )
+        return
+    }
+
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = snackbarHost,
         topBar = {
             MainTopBar(
+                showClear = state.showClearButton,
                 onClearInput = viewModel::resetInput,
                 onClearHistory = viewModel::clearHistory,
                 onExportHistory = {
@@ -104,35 +115,13 @@ fun MainScreen(viewModel: MainViewModel) {
                 onAddNote = viewModel::onAddNote,
                 onCommentChanged = viewModel::onCommentChanged
             )
-            HorizontalDivider()
-
-            Row(
+            Button(
+                onClick = viewModel::performConversion,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Button(
-                    onClick = viewModel::performConversion,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Convert")
-                }
-                if (state.showClearButton) {
-                    OutlinedButton(
-                        onClick = viewModel::resetInput,
-                        modifier = Modifier.padding(start = 8.dp)
-                    ) {
-                        Text("Clear")
-                    }
-                }
-            }
-
-            HorizontalDivider()
-            state.result?.let { result ->
-                PricePerUnitDisplay(currency = state.currency, pricePerGram = result.pricePerGram)
-                HorizontalDivider()
-                ResultsSection(currency = state.currency, prices = result.prices)
-                HorizontalDivider()
+                Text("Convert")
             }
             HistorySection(entries = state.history, onEntryClick = viewModel::onHistoryItemSelected)
         }
@@ -142,6 +131,7 @@ fun MainScreen(viewModel: MainViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainTopBar(
+    showClear: Boolean,
     onClearInput: () -> Unit,
     onClearHistory: () -> Unit,
     onExportHistory: () -> Unit,
@@ -159,8 +149,9 @@ private fun MainTopBar(
     )
 
     TopAppBar(
-        title = { Text("Food Price Comparison") },
+        title = { Text("Food prices") },
         actions = {
+            if (showClear) TextButton(onClick = onClearInput) { Text("Clear") }
             IconButton(onClick = { menuExpanded = true }) {
                 Icon(Icons.Default.MoreVert, contentDescription = "Menu")
             }
@@ -168,7 +159,6 @@ private fun MainTopBar(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false }
             ) {
-                MenuItem("Clear Input", onClearInput)
                 MenuItem("Clear History", onClearHistory)
                 MenuItem("Export History", onExportHistory)
                 MenuItem("Import History", onImportHistory)

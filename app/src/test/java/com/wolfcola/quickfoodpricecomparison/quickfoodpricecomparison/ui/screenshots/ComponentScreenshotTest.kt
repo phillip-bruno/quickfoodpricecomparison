@@ -1,6 +1,9 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,6 +15,7 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.CONVE
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodGroup
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.UnitSystem
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.MILK
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.TEST_FOODS
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.captureComponent
@@ -23,9 +27,8 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.compone
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.FoodSearchField
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.HistorySection
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.InputSection
-import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.PricePerUnitDisplay
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.MainPrice
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.ResultsSection
-import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.tabLabel
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel.MainUiState
 import org.junit.Rule
 import org.junit.Test
@@ -159,37 +162,39 @@ class ComponentScreenshotTest {
     }
 
     @Test
-    fun pricePerUnit_typical() = composeRule.captureComponentLightAndDark("price_per_unit_typical") {
-        PricePerUnitDisplay(currency = "$", pricePerGram = 0.00499)
+    fun mainPrice_typical() = composeRule.captureComponentLightAndDark("main_price_typical") {
+        MainPrice(currency = "$", price = 4.99, unitName = "kilogram")
     }
 
     @Test
-    fun pricePerUnit_tinyValue() =
-        composeRule.captureComponentLightAndDark("price_per_unit_tiny_value") {
-            PricePerUnitDisplay(currency = "kr ", pricePerGram = 0.00001)
-        }
+    fun mainPrice_tinyValue() = composeRule.captureComponentLightAndDark("main_price_tiny_value") {
+        MainPrice(currency = "kr ", price = 0.00001, unitName = "pound")
+    }
 
     @Test
-    fun results_eachTab() {
-        val setDark = composeRule.setThemedComponent { ResultsSection(currency = "$", prices = prices) }
-        for (dark in listOf(false, true)) {
-            setDark(dark)
-            val theme = if (dark) "dark" else "light"
-            for ((tab, name) in listOf(
-                "Metric Mass" to "metric_mass",
-                "American Mass" to "american_mass",
-                "Metric Volume" to "metric_volume",
-                "American Volume" to "american_volume"
-            )) {
-                composeRule.onNodeWithText(tabLabel(tab)).performClick()
-                composeRule.captureComponent("results_${name}_$theme")
+    fun results_eachUnitSystem() {
+        var system by mutableStateOf(UnitSystem.METRIC)
+        val setDark = composeRule.setThemedComponent {
+            ResultsSection("$", prices, system, onUnitSystemSelected = {}, foodInfo = "Category: Dairy | Density: 1.03 g/ml | Source: USDA")
+        }
+        fun captureEach(suffix: String) {
+            for (dark in listOf(false, true)) {
+                setDark(dark)
+                for (each in UnitSystem.entries) {
+                    system = each
+                    val theme = if (dark) "dark" else "light"
+                    composeRule.captureComponent("results_${each.name.lowercase()}${suffix}_$theme")
+                }
             }
         }
+        captureEach("")
+        composeRule.onNodeWithText("Show all sizes").performClick()
+        captureEach("_all")
     }
 
     @Test
     fun results_massOnly() = composeRule.captureComponentLightAndDark("results_mass_only") {
-        ResultsSection(currency = "$", prices = prices.filterKeys { it.isMass })
+        ResultsSection("$", prices.filterKeys { it.isMass }, UnitSystem.METRIC, onUnitSystemSelected = {})
     }
 
     @Test

@@ -8,7 +8,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeActivityResults
@@ -75,10 +74,19 @@ class MainScreenScreenshotTest {
     }
 
     @Test
-    fun afterConversion_scrolledToHistory() {
+    fun afterConversion_allSizes() {
         composeRule.setMainScreen(convertedViewModel(), ripples = false)
-        composeRule.onNodeWithText("History").performScrollTo()
-        composeRule.captureRoot("screen_converted_scrolled_to_history")
+        composeRule.onNodeWithText("Show all sizes").performClick()
+        composeRule.captureRoot("screen_converted_all_sizes")
+    }
+
+    @Test
+    fun formWithData() {
+        val viewModel = convertedViewModel().apply { onEditInput() }
+        composeRule.setMainScreen(viewModel, darkTheme = { dark }, ripples = false)
+        composeRule.captureRoot("screen_form_with_recent_light")
+        dark = true
+        composeRule.captureRoot("screen_form_with_recent_dark")
     }
 
     @Test

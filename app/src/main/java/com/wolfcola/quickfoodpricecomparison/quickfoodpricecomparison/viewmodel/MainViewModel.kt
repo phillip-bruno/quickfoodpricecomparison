@@ -14,6 +14,7 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.Food
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodGroup
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryRules
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.UnitSystem
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.ContentResolverDocuments
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.DocumentAccess
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.HistoryCodec
@@ -131,7 +132,6 @@ class MainViewModel(
         val price = input.value
 
         val result = ConversionResult(
-            pricePerGram = PriceConverter.round5(price / selection.massInGrams),
             prices = PriceConverter.convertAllPrices(
                 price = price,
                 sourceMassInGrams = selection.massInGrams,
@@ -149,13 +149,18 @@ class MainViewModel(
             )
         )
 
-        _uiState.update { it.copy(result = result, priceError = null, foodError = null, history = history) }
+        _uiState.update { it.copy(result = result, showResult = true, priceError = null, foodError = null, history = history) }
         persist(history)
     }
 
-    /** Clears the inputs and results; the chosen currency and history are kept. */
+    /** Goes back to the form. The inputs stay, so the user can correct one value and convert again. */
+    fun onEditInput() = _uiState.update { it.copy(showResult = false) }
+
+    fun onUnitSystemSelected(system: UnitSystem) = _uiState.update { it.copy(unitSystem = system) }
+
+    /** Clears the inputs and results; the chosen currency, unit system and history are kept. */
     fun resetInput() = _uiState.update {
-        MainUiState(currency = it.currency, history = it.history, foodGroups = it.foodGroups)
+        MainUiState(currency = it.currency, unitSystem = it.unitSystem, history = it.history, foodGroups = it.foodGroups)
     }
 
     fun clearHistory() {
@@ -180,6 +185,7 @@ class MainViewModel(
                 foodSearchQuery = food?.foodName ?: "",
                 foodSearchResults = emptyList(),
                 foodError = null,
+                showResult = false,
                 comment = entry.comment ?: "",
                 noteOpen = !entry.comment.isNullOrEmpty()
             )

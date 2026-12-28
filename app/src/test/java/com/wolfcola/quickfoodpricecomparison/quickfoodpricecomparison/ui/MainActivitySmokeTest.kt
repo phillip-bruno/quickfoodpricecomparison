@@ -39,7 +39,8 @@ class MainActivitySmokeTest {
 
         composeRule.onNodeWithText("Convert").performClick()
 
-        composeRule.onNodeWithText("Price Per Unit").assertExists()
+        composeRule.onNodeWithText("Show all sizes").assertExists()
+        composeRule.onNodeWithText("Edit").performClick()
         composeRule.onNodeWithTag(TestTags.historyRow(0)).performScrollTo()
             .assertTextContains("Yogurt, plain")
         composeRule.waitUntil(5_000) {

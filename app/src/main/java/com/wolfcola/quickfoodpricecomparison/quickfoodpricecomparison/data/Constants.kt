@@ -71,3 +71,18 @@ val CONVERSION_UNITS = listOf(
     ConversionUnit(UnitSymbol.FLUID_OUNCE, 1.0),
     ConversionUnit(UnitSymbol.CUP, 1.0),
 )
+
+/** The result sizes that show first. "Show all sizes" shows the other CONVERSION_UNITS. */
+val COMMON_UNITS = setOf(
+    // Metric. The large price already shows 1 kg.
+    ConversionUnit(UnitSymbol.G, 500.0),
+    ConversionUnit(UnitSymbol.G, 100.0),
+    ConversionUnit(UnitSymbol.L, 1.0),
+    ConversionUnit(UnitSymbol.ML, 100.0),
+    // US. The large price already shows 1 lb.
+    ConversionUnit(UnitSymbol.OZ, 8.0),
+    ConversionUnit(UnitSymbol.OZ, 1.0),
+    ConversionUnit(UnitSymbol.GALLON, 1.0),
+    ConversionUnit(UnitSymbol.QUART, 1.0),
+    ConversionUnit(UnitSymbol.FLUID_OUNCE, 1.0),
+)

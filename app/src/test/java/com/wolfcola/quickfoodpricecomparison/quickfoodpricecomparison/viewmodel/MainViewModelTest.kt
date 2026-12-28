@@ -1,9 +1,12 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.viewmodel
 
 import android.app.Application
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.ConversionUnit
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodDensity
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.FoodGroup
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.HistoryEntry
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.UnitSymbol
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.UnitSystem
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.persistence.HistoryCodec
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeDocuments
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.FakeFoodDensitySource
@@ -51,7 +54,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `performConversion populates results and price per unit`() {
+    fun `performConversion populates the results and opens the result screen`() {
         val viewModel = newViewModel()
         viewModel.onFoodItemDirectlySelected(water)
         viewModel.onPriceChanged("10")
@@ -59,9 +62,9 @@ class MainViewModelTest {
         viewModel.performConversion()
 
         val state = viewModel.uiState.value
-        assertEquals(0.01, state.result!!.pricePerGram, 0.0)
-        assertTrue(state.result!!.prices.isNotEmpty())
-        assertTrue(state.showClearButton)
+        assertEquals(10.0, state.result!!.prices.getValue(ConversionUnit(UnitSymbol.KG, 1.0)), 0.0)
+        assertEquals(0.01, state.result.prices.getValue(ConversionUnit(UnitSymbol.G, 1.0)), 0.0)
+        assertTrue(state.showResult)
     }
 
     @Test
@@ -185,12 +188,13 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `resetInput clears conversion state but keeps currency and history`() {
+    fun `resetInput clears conversion state but keeps currency, unit system and history`() {
         val viewModel = newViewModel()
         viewModel.onCurrencyChanged("€")
         viewModel.onFoodItemDirectlySelected(water)
         viewModel.onPriceChanged("10")
         viewModel.performConversion()
+        viewModel.onUnitSystemSelected(UnitSystem.US)
 
         viewModel.resetInput()
 
@@ -200,7 +204,52 @@ class MainViewModelTest {
         assertNull(state.selectedFood)
         assertNull(state.result)
         assertFalse(state.showClearButton)
+        assertFalse(state.showResult)
+        assertEquals(UnitSystem.US, state.unitSystem)
         assertEquals(1, state.history.size)
+    }
+
+    @Test
+    fun `onEditInput closes the result and keeps each input`() {
+        val viewModel = newViewModel()
+        viewModel.onFoodItemDirectlySelected(water)
+        viewModel.onPriceChanged("10")
+        viewModel.onUnitSelected(3)
+        viewModel.onCommentChanged("tap")
+        viewModel.performConversion()
+
+        viewModel.onEditInput()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.showResult)
+        assertEquals("10", state.price)
+        assertEquals(3, state.selectedUnitIndex)
+        assertEquals(water, state.selectedFood)
+        assertEquals("tap", state.comment)
+    }
+
+    @Test
+    fun `the clear button shows only when the form has data`() {
+        assertFalse(newViewModel().uiState.value.showClearButton)
+        val changes = listOf<MainViewModel.() -> Unit>(
+            { onPriceChanged("2") }, { onUnitSelected(1) }, { onFoodSearchQueryChanged("w") }, { onAddNote() }
+        )
+        for (change in changes) {
+            assertTrue(newViewModel().apply(change).uiState.value.showClearButton)
+        }
+    }
+
+    @Test
+    fun `a history entry with an unknown food goes to the form with an error, not to an old result`() {
+        val good = HistoryEntry("Price per kilogram", "2", "Water", "")
+        val unknown = HistoryEntry("Price per kilogram", "3", "Unicorn", "")
+        val viewModel = newViewModel(history = FakeHistoryStore(initial = listOf(good, unknown)))
+        viewModel.onHistoryItemSelected(good)
+
+        viewModel.onHistoryItemSelected(unknown)
+
+        assertFalse(viewModel.uiState.value.showResult)
+        assertNotNull(viewModel.uiState.value.foodError)
     }
 
     @Test

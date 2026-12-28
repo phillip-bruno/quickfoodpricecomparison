@@ -1,19 +1,24 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components
 
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.conversion.PriceConverter
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.COMMON_UNITS
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.data.CONVERSION_UNITS
+import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.model.UnitSystem
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.theme.QuickFoodPriceComparisonTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
 class ResultsSectionTest {
 
     @get:Rule
@@ -24,18 +29,27 @@ class ResultsSectionTest {
     )
 
     @Test
-    fun `selected tab survives activity recreation`() {
+    fun `the list of all sizes stays open after activity recreation`() {
         val restorationTester = StateRestorationTester(composeRule)
         restorationTester.setContent {
-            QuickFoodPriceComparisonTheme { ResultsSection(currency = "$", prices = prices) }
+            QuickFoodPriceComparisonTheme { ResultsSection("$", prices, UnitSystem.METRIC, onUnitSystemSelected = {}) }
         }
-        composeRule.onNodeWithText(tabLabel("Metric Volume")).performClick()
-        composeRule.onNodeWithText("1 L").assertExists()
+        composeRule.onNodeWithText("1 mg").assertDoesNotExist()
+        composeRule.onNodeWithText("Show all sizes").performClick()
+        composeRule.onNodeWithText("1 mg").assertExists()
 
         restorationTester.emulateSavedInstanceStateRestore()
 
-        composeRule.onNodeWithText(tabLabel("Metric Volume")).assertIsSelected()
-        composeRule.onNodeWithText("1 L").assertExists()
-        composeRule.onNodeWithText("1 kg").assertDoesNotExist()
+        composeRule.onNodeWithText("1 mg").assertExists()
+    }
+
+    @Test
+    fun `the main unit and the common units are conversion units of each system`() {
+        for (system in UnitSystem.entries) {
+            val units = CONVERSION_UNITS.filter { it.category == system.mass || it.category == system.volume }
+            assertTrue(system.mainUnit in units)
+            assertTrue(COMMON_UNITS.count { it in units } >= 4)
+        }
+        assertTrue(CONVERSION_UNITS.containsAll(COMMON_UNITS))
     }
 }

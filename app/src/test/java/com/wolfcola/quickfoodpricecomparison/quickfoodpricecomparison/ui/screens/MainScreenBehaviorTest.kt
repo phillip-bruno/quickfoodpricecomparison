@@ -11,7 +11,6 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -33,7 +32,6 @@ import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.s
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.testViewModel
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.testutil.waitForText
 import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.TestTags
-import com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components.tabLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,6 +65,11 @@ class MainScreenBehaviorTest {
         composeRule.onNodeWithText("Save").performClick()
     }
 
+    private fun edit() = composeRule.onNodeWithText("Edit").performScrollTo().performClick()
+
+    private fun assertResult(size: String, price: String) =
+        composeRule.onNode(hasText(size) and hasText(price)).performScrollTo().assertIsDisplayed()
+
     private fun convert() = composeRule.onNodeWithText("Convert").performClick()
 
     private fun historyRow(index: Int) = composeRule.onNodeWithTag(TestTags.historyRow(index)).performScrollTo()
@@ -79,7 +82,7 @@ class MainScreenBehaviorTest {
         composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("Price", "1")
         composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("kilogram")
         composeRule.onNodeWithText("No conversions yet. Press Convert to get started.").assertIsDisplayed()
-        composeRule.onNodeWithText("Price Per Unit").assertDoesNotExist()
+        composeRule.onNodeWithText("Show all sizes").assertDoesNotExist()
         composeRule.onNodeWithText("Clear").assertDoesNotExist()
     }
 
@@ -204,26 +207,17 @@ class MainScreenBehaviorTest {
     }
 
     @Test
-    fun `a food without a density shows only the mass tabs, and the volume tab comes back`() {
+    fun `a food without a density has no volume prices`() {
         composeRule.setMainScreen(testViewModel(foods = TEST_FOODS + BEEF))
-        searchAndSelect("wat", "Water")
-        convert()
-        composeRule.onNodeWithText(tabLabel("American Volume")).performScrollTo().performClick()
-
-        composeRule.onNodeWithContentDescription("Clear food").performScrollTo().performClick()
         searchAndSelect("bee", "Ground beef")
         convert()
-        composeRule.onNodeWithText(tabLabel("American Mass")).performScrollTo().assertIsSelected()
-        composeRule.onNodeWithText("1 lb").assertExists()
-        composeRule.onNodeWithText(tabLabel("American Volume")).assertDoesNotExist()
-        composeRule.onNodeWithText(tabLabel("Metric Volume")).assertDoesNotExist()
 
-        composeRule.onNodeWithContentDescription("Clear food").performScrollTo().performClick()
-        composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).performTextInput("wat")
-        // The history also shows "Water" now, so select the row in the dropdown.
-        composeRule.onNode(hasText("Water") and hasText("Beverages")).performClick()
-        convert()
-        composeRule.onNodeWithText(tabLabel("American Volume")).performScrollTo().assertIsSelected()
+        assertResult("500 g", "$0.50")
+        composeRule.onNodeWithText("No volume prices for this food").assertExists()
+        composeRule.onNodeWithText("1 L").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Show all sizes").performScrollTo().performClick()
+        composeRule.onNodeWithText("Category: Meat | Mass prices only").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -252,7 +246,7 @@ class MainScreenBehaviorTest {
 
         convert()
 
-        composeRule.onNodeWithText("Price Per Unit").assertDoesNotExist()
+        composeRule.onNodeWithText("Show all sizes").assertDoesNotExist()
         composeRule.onNodeWithText("No conversions yet. Press Convert to get started.").assertExists()
         composeRule.onNodeWithText("Select a food").assertIsDisplayed()
         assertTrue(history.saved.isEmpty())
@@ -295,29 +289,82 @@ class MainScreenBehaviorTest {
     }
 
     @Test
-    fun `a conversion shows the price per unit, results and a new history row`() {
+    fun `a conversion opens the result with the entered price and the common sizes`() {
         val history = FakeHistoryStore()
         composeRule.setMainScreen(testViewModel(history = history))
         enterPrice("10")
-        searchAndSelect("wat", "Water")
+        searchAndSelect("mil", "Milk")
         composeRule.onNodeWithText("Add a note").performClick()
         composeRule.onNodeWithTag(TestTags.COMMENT_FIELD).assertIsFocused().performTextInput("store A")
 
         convert()
 
-        composeRule.onNodeWithText("Price Per Unit").assertIsDisplayed()
-        // $10/kg is $0.01/g: shown both as the price per unit and in the "per 1 gram" row.
-        composeRule.onAllNodesWithText("$0.01").onFirst().assertIsDisplayed()
-        composeRule.onNodeWithText("Results").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("1 kg").assertExists()
-        composeRule.onNodeWithText("Clear").assertIsDisplayed()
+        composeRule.onNodeWithText("Milk").assertIsDisplayed()
+        composeRule.onNodeWithText("$10.00 per kilogram").assertIsDisplayed()
+        composeRule.onNodeWithText("store A").assertIsDisplayed()
+        composeRule.onNode(hasText("$10.00") and hasText("per kilogram")).assertIsDisplayed()
+        assertResult("500 g", "$5.00")
+        assertResult("100 g", "$1.00")
+        // Milk is 1.03 g/ml, so a liter is 1030 g.
+        assertResult("1 L", "$10.30")
+        assertResult("100 ml", "$1.03")
+        composeRule.onNodeWithText("1 g").assertDoesNotExist()
+        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertDoesNotExist()
+        assertEquals(1, history.saved.size)
+
+        edit()
         historyRow(0)
             .assertTextContains("Price per kilogram")
             .assertTextContains("10")
-            .assertTextContains("Water")
+            .assertTextContains("Milk")
             .assertTextContains("store A")
-        composeRule.onNodeWithText("No conversions yet. Press Convert to get started.").assertDoesNotExist()
-        assertEquals(1, history.saved.size)
+    }
+
+    @Test
+    fun `the common sizes fit on the screen without a scroll`() {
+        composeRule.setMainScreen(testViewModel())
+        searchAndSelect("wat", "Water")
+        convert()
+
+        composeRule.onNodeWithText("Show all sizes").assertIsDisplayed()
+        composeRule.onNodeWithText("US").performClick()
+        composeRule.onNodeWithText("Show all sizes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Edit and the two Back controls return to the form and keep the inputs`() {
+        composeRule.setMainScreen(testViewModel())
+        enterPrice("10")
+        searchAndSelect("wat", "Water")
+        val waysBack = listOf<() -> Unit>(
+            { edit() },
+            { composeRule.onNodeWithContentDescription("Back").performClick() },
+            { pressBack() }
+        )
+        for (goBack in waysBack) {
+            convert()
+            composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertDoesNotExist()
+            goBack()
+            composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextContains("10")
+            composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextContains("Water")
+        }
+    }
+
+    @Test
+    fun `show all sizes adds the other sizes and the food information`() {
+        composeRule.setMainScreen(testViewModel())
+        enterPrice("10")
+        searchAndSelect("mil", "Milk")
+        convert()
+
+        composeRule.onNodeWithText("Show all sizes").performClick()
+
+        assertResult("1 kg", "$10.00")
+        assertResult("1 g", "$0.01")
+        composeRule.onNodeWithText("Category: Dairy | Density: 1.03 g/ml | Source: USDA").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithText("Show fewer sizes").performScrollTo().performClick()
+        composeRule.onNodeWithText("1 g").assertDoesNotExist()
     }
 
     @Test
@@ -329,7 +376,7 @@ class MainScreenBehaviorTest {
         convert()
 
         composeRule.onNodeWithText("Price can't be negative").assertIsDisplayed()
-        composeRule.onNodeWithText("Price Per Unit").assertDoesNotExist()
+        composeRule.onNodeWithText("Show all sizes").assertDoesNotExist()
 
         enterPrice("2")
 
@@ -345,32 +392,37 @@ class MainScreenBehaviorTest {
         composeRule.onNodeWithText("pound").performScrollTo().performClick()
         convert()
 
+        composeRule.onNodeWithText("$1.00 per pound").assertIsDisplayed()
+        composeRule.onNodeWithText("US").performClick()
+        composeRule.onNode(hasText("$1.00") and hasText("per pound")).assertIsDisplayed()
+
+        edit()
         composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("pound")
         historyRow(0).assertTextContains("Price per pound")
-        // $1/lb is $1 for the "1 lb" result row.
-        composeRule.onNodeWithText(tabLabel("American Mass")).performScrollTo().performClick()
-        composeRule.onNodeWithText("1 lb").assertExists()
-        composeRule.onAllNodesWithText("$1.00").onFirst().assertExists()
     }
 
     @Test
-    fun `result tabs switch between unit families`() {
+    fun `the unit system changes all the results and stays for the next conversion`() {
         composeRule.setMainScreen(testViewModel())
         enterPrice("10")
         searchAndSelect("wat", "Water")
         convert()
 
-        composeRule.onNodeWithText(tabLabel("American Volume")).performScrollTo().performClick()
+        composeRule.onNodeWithText("US").performClick()
 
-        composeRule.onNodeWithText("1 cup").assertExists()
-        // Water is 1 g/ml, so a 236.588 ml cup at $10/kg costs $2.36588, shown as $2.37.
-        composeRule.onNodeWithText("$2.37").assertExists()
-        composeRule.onNodeWithText("1 kg").assertDoesNotExist()
+        // $10/kg is $4.53592/lb.
+        composeRule.onNode(hasText("$4.54") and hasText("per pound")).assertIsDisplayed()
+        // Water is 1 g/ml, so a 946.353 ml quart costs $9.46353.
+        assertResult("1 quart", "$9.46")
+        composeRule.onNodeWithText("500 g").assertDoesNotExist()
 
-        composeRule.onNodeWithText(tabLabel("Metric Volume")).performClick()
+        edit()
+        convert()
+        composeRule.onNodeWithText("US").assertIsSelected()
 
-        composeRule.onNodeWithText("1 L").assertExists()
-        composeRule.onNodeWithText("1 cup").assertDoesNotExist()
+        composeRule.onNodeWithText("Metric").performClick()
+        assertResult("1 L", "$10.00")
+        composeRule.onNodeWithText("1 quart").assertDoesNotExist()
     }
 
     @Test
@@ -380,29 +432,16 @@ class MainScreenBehaviorTest {
         enterPrice("10")
         searchAndSelect("wat", "Water")
         convert()
+        composeRule.onNodeWithText("€10.00 per kilogram").assertIsDisplayed()
+        edit()
 
         composeRule.onNodeWithText("Clear").performClick()
 
         composeRule.onNodeWithTag(TestTags.CURRENCY_BUTTON).assertTextEquals("€")
         composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("Price", "1")
-        composeRule.onNodeWithText("Price Per Unit").assertDoesNotExist()
+        composeRule.onNodeWithText("Show all sizes").assertDoesNotExist()
         composeRule.onNodeWithText("Clear").assertDoesNotExist()
         historyRow(0).assertTextContains("Water")
-    }
-
-    @Test
-    fun `menu clear input resets the inputs`() {
-        composeRule.setMainScreen(testViewModel())
-        enterPrice("7")
-        searchAndSelect("wat", "Water")
-        convert()
-
-        composeRule.onNodeWithContentDescription("Menu").performClick()
-        composeRule.onNodeWithText("Clear Input").performClick()
-
-        composeRule.onNodeWithTag(TestTags.PRICE_FIELD).assertTextEquals("Price", "1")
-        composeRule.onNodeWithText("Price Per Unit").assertDoesNotExist()
-        composeRule.onNodeWithText("Clear Input").assertDoesNotExist() // menu closed
     }
 
     @Test
@@ -440,13 +479,15 @@ class MainScreenBehaviorTest {
 
         historyRow(0).performClick()
 
+        composeRule.onNodeWithText("$4.00 per 500 grams").assertIsDisplayed()
+        composeRule.onNodeWithText("corner shop").assertIsDisplayed()
+        composeRule.onNode(hasText("$8.00") and hasText("per kilogram")).assertIsDisplayed()
+
+        edit()
         composeRule.onNodeWithTag(TestTags.PRICE_FIELD).performScrollTo().assertTextContains("4")
         composeRule.onNodeWithTag(TestTags.UNIT_SELECTOR).assertTextContains("500 grams")
         composeRule.onNodeWithTag(TestTags.FOOD_SEARCH_FIELD).assertTextContains("Milk")
         composeRule.onNodeWithTag(TestTags.COMMENT_FIELD).assertTextContains("corner shop")
-        // $4 per 500 g = $0.008/g.
-        composeRule.onNodeWithText("Price Per Unit").assertIsDisplayed()
-        composeRule.onAllNodesWithText("$0.008").onFirst().assertIsDisplayed()
     }
 
     @Test

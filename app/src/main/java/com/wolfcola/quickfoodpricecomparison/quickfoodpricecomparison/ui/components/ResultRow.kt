@@ -1,34 +1,34 @@
 package com.wolfcola.quickfoodpricecomparison.quickfoodpricecomparison.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+
+/** Gives each digit the same width, so the digits of prices in a list are in columns. */
+internal fun TextStyle.withTabularFigures(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 @Composable
 fun ResultRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            modifier = Modifier.weight(2f)
-        )
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
         Text(
             text = value,
-            fontSize = 16.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodyLarge.withTabularFigures(),
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f)
         )
