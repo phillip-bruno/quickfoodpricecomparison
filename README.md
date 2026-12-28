@@ -6,9 +6,10 @@ Quick Food Price Comparison is an Android app. It compares food prices per unit 
 
 - Convert prices between metric and imperial units of mass and volume.
 - Get a price-per-volume estimate from a price-per-mass value. The app has density data for more than 200 common foods. Other foods, such as meat, fish, bread and most snacks, have only mass prices.
-- Save a history of your conversions.
+- See one main price and the most common sizes. Open the full list when you need it.
+- Save a history of your conversions. Restore it if you clear it by mistake.
 - Export your history to a JSON file. Import it again later.
-- Set your own currency symbol.
+- Set your own currency symbol. The app remembers it.
 - Use the app with no internet connection.
 
 ## Contents
@@ -157,7 +158,8 @@ Do these steps only after an intentional UI change:
     ```
 
 2. Look at the changed images in `app/src/test/screenshots/`. Make sure that each change is correct.
-3. Commit the new images in the same commit as the UI change.
+3. If you renamed or removed a screenshot test, delete its old images. Roborazzi does not delete them.
+4. Commit the new images in the same commit as the UI change.
 
 ## Build with GitHub Actions (CI)
 
